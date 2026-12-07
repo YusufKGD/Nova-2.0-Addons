@@ -1,0 +1,16 @@
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+*.iml
+
+# IDEs & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Python helper scripts
+__pycache__/
+*.pyc
