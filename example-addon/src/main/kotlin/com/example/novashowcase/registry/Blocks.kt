@@ -834,16 +834,13 @@ object Blocks {
         }
     }
     
-    // Tall 2-block flower (bonemeal clones!) -> shared torchflower_crop[age=1]
+    // Tall 2-block flower (bonemeal clones!) -> real SUGAR_CANE (12x16x12 tall hitbox, zero entities!)
     val TALL_LAVENDER = NovaShowcase.block("tall_lavender") {
         behaviors(DoublePlant(bonemealClone = true), BlockDrops)
         tags(BlockTypeTags.FLOWERS)
         breakable(hardness = 0.0)
         sounds(SoundGroup.GRASS)
-        entityBacked(
-            stateSelector = DoublePlant.collider(),
-            eraseSelectedVanillaModels = true
-        ) {
+        stateBacked(BackingStateCategory.SUGAR_CANE) {
             val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
             createCrossModel(if (half == Bisected.Half.TOP) "block/tall_lavender_top" else "block/tall_lavender_bottom")
         }
@@ -869,29 +866,31 @@ object Blocks {
         }
     }
     
-    // Shoreline Vertical Crop (Sugar Cane style) -> real SUGAR_CANE / pitcher_crop top
+    // Waterloggable 2-block Shoreline Cattail: bottom half can sit underwater (KELP) or dry on shore (SUGAR_CANE)!
     val CATTAIL = NovaShowcase.block("cattail") {
         behaviors(
-            NearLiquid(onWater = true, onLava = false, stackable = true),
-            VerticalCrop(maxHeight = 3, bonemealGrow = true),
+            DoublePlant(
+                allowedSoilTags = setOf(BlockTags.SUPPORTS_VEGETATION, BlockTags.SUPPORTS_SUGAR_CANE),
+                allowedSoilBlocks = setOf(BlockTypeEntries.CLAY, BlockTypeEntries.FARMLAND),
+                bonemealClone = true,
+                waterloggable = true
+            ),
             BlockDrops
         )
         breakable(hardness = 0.0)
         sounds(SoundGroup.GRASS)
-        stateBacked(BackingStateCategory.SUGAR_CANE) {
-            createCrossModel("block/cattail_top")
+        stateBacked(categorySelector = DoublePlant.waterloggableBackingCategories()) {
+            val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
+            createCrossModel(if (half == Bisected.Half.TOP) "block/cattail_top" else "block/cattail_bottom")
         }
     }
     
-    // Tall 2-block Shoreline Reed -> shared torchflower_crop[age=1]
+    // Tall 2-block Shoreline Reed -> real SUGAR_CANE (12x16x12 tall hitbox, zero entities!)
     val REED = NovaShowcase.block("reed") {
         behaviors(DoublePlant(bonemealClone = true), BlockDrops)
         breakable(hardness = 0.0)
         sounds(SoundGroup.GRASS)
-        entityBacked(
-            stateSelector = DoublePlant.collider(),
-            eraseSelectedVanillaModels = true
-        ) {
+        stateBacked(BackingStateCategory.SUGAR_CANE) {
             val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
             createCrossModel(if (half == Bisected.Half.TOP) "block/reed_top" else "block/reed_bottom")
         }
@@ -1032,7 +1031,7 @@ object Blocks {
                     agePropertyProvider = { AGE_3 },
                     harvestMinAge = 2,
                     replantAge = 1,
-                    damageAmount = 0.5
+                    damageAmount = 1.0
                 ) { _, state ->
                     val count = if ((state[AGE_3] ?: 0) >= 3) 3 else 1
                     listOf(Items.STRAWBERRY.get().createItemStack(count))
