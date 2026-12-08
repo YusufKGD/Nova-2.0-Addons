@@ -6,6 +6,7 @@ import com.example.novashowcase.behavior.EmeraldHammerBehavior
 import com.example.novashowcase.behavior.ResonatingMaceLogic
 import com.example.novashowcase.behavior.VoidTotemLogic
 import com.example.novashowcase.behavior.WitheredBoneMealLogic
+import com.example.novashowcase.behavior.WoodenElytraLogic
 import io.papermc.paper.registry.keys.SoundEventKeys
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
@@ -36,6 +37,7 @@ import xyz.xenondevs.nova.registry.tags.ItemTypeTags
 import xyz.xenondevs.nova.resources.ResourcePath
 import xyz.xenondevs.nova.resources.ResourceType
 import xyz.xenondevs.nova.resources.builder.data.TintSource
+import xyz.xenondevs.nova.resources.builder.layout.item.ConditionItemModelProperty
 import xyz.xenondevs.nova.resources.builder.layout.item.ItemModelCreationScope
 import xyz.xenondevs.nova.resources.builder.layout.item.ItemModelSelectorScope
 import xyz.xenondevs.nova.resources.builder.model.Model
@@ -65,6 +67,7 @@ import xyz.xenondevs.nova.world.item.behavior.Fertilizing
 import xyz.xenondevs.nova.world.item.behavior.FishingRod
 import xyz.xenondevs.nova.world.item.behavior.Flattening
 import xyz.xenondevs.nova.world.item.behavior.Fuel
+import xyz.xenondevs.nova.world.item.behavior.Glider
 import xyz.xenondevs.nova.world.item.behavior.Igniting
 import xyz.xenondevs.nova.world.item.behavior.Instrument
 import xyz.xenondevs.nova.world.item.behavior.InstrumentLogic
@@ -840,6 +843,36 @@ object Items {
             )
         )
         modelDefinition { model = buildModel { createLayeredModel("item/withered_bone_meal") } }
+    }
+    
+    // Wooden Elytra: early-game wooden wings with 3 dynamic wear textures & Icarus altitude overheat!
+    val WOODEN_ELYTRA = NovaShowcase.item("wooden_elytra") {
+        maxStackSize(1)
+        lore(
+            loreLine("Craftable early-game wooden glider wings", NamedTextColor.GOLD),
+            loreLine("3 visual wear stages | Overheats above Y=230 or in the Nether")
+        )
+        behaviors(
+            Equippable(
+                equipment = Equipments.WOODEN_ELYTRA_0,
+                slot = EquipmentSlot.CHEST,
+                equipSound = SoundEventKeys.ITEM_ARMOR_EQUIP_ELYTRA.key(),
+                damageOnHurt = false
+            ),
+            Glider(WoodenElytraLogic),
+            Damageable(
+                maxDurability = 80,
+                repairIngredient = registryEntrySetOf(ItemTypeEntries.PHANTOM_MEMBRANE)
+            ),
+            Enchantable(enchantmentValue = 10, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            Fuel(burnTime = 300)
+        )
+        modelDefinition {
+            model = condition(ConditionItemModelProperty.Broken) {
+                onTrue = tintedVanillaModel("minecraft:item/broken_elytra", 0x9C6B3B)
+                onFalse = buildModel { createLayeredModel("item/wooden_elytra") }
+            }
+        }
     }
     
     // =========================================================================

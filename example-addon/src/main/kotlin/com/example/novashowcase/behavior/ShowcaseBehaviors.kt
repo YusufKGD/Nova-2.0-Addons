@@ -1,10 +1,16 @@
 package com.example.novashowcase.behavior
 
 import com.example.novashowcase.registry.Blocks
+import com.example.novashowcase.registry.Equipments
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.Equippable as PaperEquippable
+import io.papermc.paper.registry.keys.SoundEventKeys
 import org.bukkit.FluidCollisionMode
+import org.bukkit.GameMode
 import org.bukkit.Particle
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
+import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.BlockType
@@ -36,6 +42,7 @@ import xyz.xenondevs.nova.world.item.behavior.DeathProtectionLogic
 import xyz.xenondevs.nova.world.item.behavior.FertilizingLogic
 import xyz.xenondevs.nova.world.item.behavior.FishingRod
 import xyz.xenondevs.nova.world.item.behavior.FishingRodLogic
+import xyz.xenondevs.nova.world.item.behavior.GliderLogic
 import xyz.xenondevs.nova.world.item.behavior.ItemBehavior
 import xyz.xenondevs.nova.world.item.behavior.MaceLogic
 import java.util.UUID
@@ -215,39 +222,45 @@ object VoidTotemLogic : DeathProtectionLogic {
  */
 object WitheredBoneMealLogic : FertilizingLogic {
     
-    private val AGE_PROPERTIES = listOf(AGE_7, AGE_5, AGE_4, AGE_3, AGE_2, AGE_1)
+    private val AGE_PROPERTIES by lazy { listOf(AGE_7, AGE_5, AGE_4, AGE_3, AGE_2, AGE_1) }
     
-    private val LIVE_TO_DEAD_CORAL: Map<BlockType, BlockType> = mapOf(
-        BlockType.TUBE_CORAL_BLOCK to BlockType.DEAD_TUBE_CORAL_BLOCK,
-        BlockType.BRAIN_CORAL_BLOCK to BlockType.DEAD_BRAIN_CORAL_BLOCK,
-        BlockType.BUBBLE_CORAL_BLOCK to BlockType.DEAD_BUBBLE_CORAL_BLOCK,
-        BlockType.FIRE_CORAL_BLOCK to BlockType.DEAD_FIRE_CORAL_BLOCK,
-        BlockType.HORN_CORAL_BLOCK to BlockType.DEAD_HORN_CORAL_BLOCK,
-        BlockType.TUBE_CORAL to BlockType.DEAD_TUBE_CORAL,
-        BlockType.BRAIN_CORAL to BlockType.DEAD_BRAIN_CORAL,
-        BlockType.BUBBLE_CORAL to BlockType.DEAD_BUBBLE_CORAL,
-        BlockType.FIRE_CORAL to BlockType.DEAD_FIRE_CORAL,
-        BlockType.HORN_CORAL to BlockType.DEAD_HORN_CORAL,
-        BlockType.TUBE_CORAL_FAN to BlockType.DEAD_TUBE_CORAL_FAN,
-        BlockType.BRAIN_CORAL_FAN to BlockType.DEAD_BRAIN_CORAL_FAN,
-        BlockType.BUBBLE_CORAL_FAN to BlockType.DEAD_BUBBLE_CORAL_FAN,
-        BlockType.FIRE_CORAL_FAN to BlockType.DEAD_FIRE_CORAL_FAN,
-        BlockType.HORN_CORAL_FAN to BlockType.DEAD_HORN_CORAL_FAN
-    )
+    private val LIVE_TO_DEAD_CORAL: Map<BlockType, BlockType> by lazy {
+        mapOf(
+            BlockType.TUBE_CORAL_BLOCK to BlockType.DEAD_TUBE_CORAL_BLOCK,
+            BlockType.BRAIN_CORAL_BLOCK to BlockType.DEAD_BRAIN_CORAL_BLOCK,
+            BlockType.BUBBLE_CORAL_BLOCK to BlockType.DEAD_BUBBLE_CORAL_BLOCK,
+            BlockType.FIRE_CORAL_BLOCK to BlockType.DEAD_FIRE_CORAL_BLOCK,
+            BlockType.HORN_CORAL_BLOCK to BlockType.DEAD_HORN_CORAL_BLOCK,
+            BlockType.TUBE_CORAL to BlockType.DEAD_TUBE_CORAL,
+            BlockType.BRAIN_CORAL to BlockType.DEAD_BRAIN_CORAL,
+            BlockType.BUBBLE_CORAL to BlockType.DEAD_BUBBLE_CORAL,
+            BlockType.FIRE_CORAL to BlockType.DEAD_FIRE_CORAL,
+            BlockType.HORN_CORAL to BlockType.DEAD_HORN_CORAL,
+            BlockType.TUBE_CORAL_FAN to BlockType.DEAD_TUBE_CORAL_FAN,
+            BlockType.BRAIN_CORAL_FAN to BlockType.DEAD_BRAIN_CORAL_FAN,
+            BlockType.BUBBLE_CORAL_FAN to BlockType.DEAD_BUBBLE_CORAL_FAN,
+            BlockType.FIRE_CORAL_FAN to BlockType.DEAD_FIRE_CORAL_FAN,
+            BlockType.HORN_CORAL_FAN to BlockType.DEAD_HORN_CORAL_FAN
+        )
+    }
     
-    private val WITHERABLE_SOILS = setOf(
-        BlockType.GRASS_BLOCK,
-        BlockType.PODZOL,
-        BlockType.MYCELIUM,
-        BlockType.MOSS_BLOCK
-    )
+    private val WITHERABLE_SOILS by lazy {
+        setOf(
+            BlockType.GRASS_BLOCK,
+            BlockType.PODZOL,
+            BlockType.MYCELIUM,
+            BlockType.MOSS_BLOCK
+        )
+    }
     
-    private val WITHERABLE_FOLIAGE = setOf(
-        BlockType.SHORT_GRASS,
-        BlockType.TALL_GRASS,
-        BlockType.FERN,
-        BlockType.LARGE_FERN
-    )
+    private val WITHERABLE_FOLIAGE by lazy {
+        setOf(
+            BlockType.SHORT_GRASS,
+            BlockType.TALL_GRASS,
+            BlockType.FERN,
+            BlockType.LARGE_FERN
+        )
+    }
     
     override fun fertilizeBlock(player: Player, itemStack: ItemStack, block: Block, face: BlockFace): Boolean {
         val novaState = block.blockData as? NovaBlockState
@@ -354,6 +367,94 @@ object WitheredBoneMealLogic : FertilizingLogic {
         block.world.spawnParticle(Particle.SMOKE, loc, 10, 0.3, 0.3, 0.3, 0.02)
         block.world.spawnParticle(Particle.ASH, loc, 8, 0.3, 0.3, 0.3, 0.01)
         block.world.playSound(loc, Sound.ENTITY_WITHER_SKELETON_STEP, SoundCategory.BLOCKS, 0.8f, 0.7f)
+    }
+    
+}
+
+/**
+ * Custom [GliderLogic] implementing **Wooden Elytra** (Icarus-style early-game wooden wings):
+ * - Dynamically swaps wing equipment asset across 3 visual wear stages (`wooden_elytra_0`,
+ *   `wooden_elytra_15`, `wooden_elytra_45`) based on current item damage.
+ * - Sheds feather/cloud particles during flight and accelerates wear at high altitudes
+ *   (`y > 80` gentle, `y > 150` medium, `y > 230` or Nether = Icarus wing overheat/ignition!).
+ */
+object WoodenElytraLogic : GliderLogic {
+    
+    override fun onGlideStart(player: Player, elytra: ItemStack) {
+        updateWingLook(elytra)
+        player.world.spawnParticle(Particle.CLOUD, player.location.add(0.0, 0.8, 0.0), 4, 0.3, 0.2, 0.3, 0.02)
+    }
+    
+    override fun onGlideTick(player: Player, elytra: ItemStack, slot: EquipmentSlot, glideSeconds: Int) {
+        val loc = player.location
+        val world = player.world
+        val inNether = world.environment == World.Environment.NETHER
+        val y = loc.y
+        
+        val wearInterval: Int
+        val burn: Boolean
+        when {
+            inNether || y > 230.0 -> {
+                wearInterval = 3
+                burn = true
+            }
+            y > 150.0 -> {
+                wearInterval = 5
+                burn = false
+            }
+            y > 80.0 -> {
+                wearInterval = 10
+                burn = false
+            }
+            else -> {
+                wearInterval = 15
+                burn = false
+            }
+        }
+        
+        val fxLoc = loc.clone().add(0.0, 0.9, 0.0)
+        if (burn && player.gameMode != GameMode.CREATIVE && player.gameMode != GameMode.SPECTATOR) {
+            if (player.fireTicks < 40) player.fireTicks = 40
+            world.spawnParticle(Particle.FLAME, fxLoc, 4, 0.35, 0.25, 0.35, 0.02)
+            world.spawnParticle(Particle.SMOKE, fxLoc, 3, 0.3, 0.2, 0.3, 0.02)
+        }
+        
+        if (glideSeconds % wearInterval == 0) {
+            world.spawnParticle(Particle.CLOUD, fxLoc, 3, 0.35, 0.2, 0.35, 0.01)
+            if (player.gameMode != GameMode.CREATIVE && player.gameMode != GameMode.SPECTATOR) {
+                val maxDamage = elytra.getData(DataComponentTypes.MAX_DAMAGE) ?: 80
+                val curDamage = elytra.getData(DataComponentTypes.DAMAGE) ?: 0
+                if (curDamage < maxDamage - 1) {
+                    elytra.setData(DataComponentTypes.DAMAGE, (curDamage + 1).coerceAtMost(maxDamage - 1))
+                }
+            }
+        }
+        
+        if (updateWingLook(elytra)) {
+            player.equipment.setItem(slot, elytra)
+        }
+    }
+    
+    private fun updateWingLook(elytra: ItemStack): Boolean {
+        val damage = elytra.getData(DataComponentTypes.DAMAGE) ?: 0
+        val targetAsset = when {
+            damage > 45 -> Equipments.WOODEN_ELYTRA_45.key
+            damage > 15 -> Equipments.WOODEN_ELYTRA_15.key
+            else -> Equipments.WOODEN_ELYTRA_0.key
+        }
+        val current = elytra.getData(DataComponentTypes.EQUIPPABLE)
+        if (current != null && current.assetId() == targetAsset)
+            return false
+        val updated = PaperEquippable.equippable(EquipmentSlot.CHEST)
+            .equipSound(SoundEventKeys.ITEM_ARMOR_EQUIP_ELYTRA.key())
+            .assetId(targetAsset)
+            .damageOnHurt(false)
+            .dispensable(true)
+            .swappable(true)
+            .equipOnInteract(true)
+            .build()
+        elytra.setData(DataComponentTypes.EQUIPPABLE, updated)
+        return true
     }
     
 }

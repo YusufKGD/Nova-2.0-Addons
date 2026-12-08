@@ -1,0 +1,16 @@
+{
+  "result": "novashowcase:wooden_elytra",
+  "amount": 1,
+  "category": "equipment",
+  "shape": [
+    "StS",
+    "FLF",
+    "F F"
+  ],
+  "ingredients": {
+    "S": "minecraft:stick",
+    "t": "minecraft:string",
+    "F": "minecraft:feather",
+    "L": "minecraft:leather"
+  }
+}

@@ -24,4 +24,34 @@ object Equipments {
         }
     }
     
+    /**
+     * Wooden Elytra 3-stage wing wear equipment layers (`textures/entity/equipment/wings/wooden_elytra_*.png`):
+     * - `wooden_elytra_0`: fresh wooden wings (`damage <= 15`)
+     * - `wooden_elytra_15`: weathered wooden wings (`damage 16..45`)
+     * - `wooden_elytra_45`: shredded wooden wings (`damage > 45`)
+     */
+    val WOODEN_ELYTRA_0 = NovaShowcase.equipment("wooden_elytra_0") {
+        wings {
+            layer {
+                texture("wooden_elytra_0")
+            }
+        }
+    }
+    
+    val WOODEN_ELYTRA_15 = NovaShowcase.equipment("wooden_elytra_15") {
+        wings {
+            layer {
+                texture("wooden_elytra_15")
+            }
+        }
+    }
+    
+    val WOODEN_ELYTRA_45 = NovaShowcase.equipment("wooden_elytra_45") {
+        wings {
+            layer {
+                texture("wooden_elytra_45")
+            }
+        }
+    }
+    
 }
