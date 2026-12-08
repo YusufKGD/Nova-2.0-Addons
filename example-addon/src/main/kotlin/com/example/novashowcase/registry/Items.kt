@@ -17,7 +17,6 @@ import org.bukkit.Sound
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.BlockType
-import org.bukkit.entity.EntityType
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.inventory.EquipmentSlot
@@ -242,7 +241,7 @@ object Items {
     val MAPLE_BOAT = NovaShowcase.item("maple_boat") {
         maxStackSize(1)
         behaviors(
-            Boat(baseBoatType = EntityType.ACACIA_BOAT),
+            Boat(texture = Key.key("novashowcase", "entity/boat/maple")),
             Fuel(burnTime = 1200)
         )
         modelDefinition {
@@ -253,7 +252,7 @@ object Items {
     val MAPLE_CHEST_BOAT = NovaShowcase.item("maple_chest_boat") {
         maxStackSize(1)
         behaviors(
-            ChestBoat(baseBoatType = EntityType.ACACIA_CHEST_BOAT),
+            ChestBoat(texture = Key.key("novashowcase", "entity/chest_boat/maple")),
             Fuel(burnTime = 1200)
         )
         modelDefinition {
@@ -457,6 +456,60 @@ object Items {
     val COZY_SOFA = NovaShowcase.item(Blocks.COZY_SOFA) {
         behaviors(Fuel(burnTime = 300))
         modelDefinition { model = buildModel { getModel("novashowcase:block/sofa") } }
+    }
+    
+    // Macaw's Paths — 4 Tasteful Stepping Stone & Pathway Items
+    val ANDESITE_CLOVER_PAVING = NovaShowcase.item(Blocks.ANDESITE_CLOVER_PAVING) {
+        modelDefinition {
+            model = buildModel {
+                ModelBuilder(
+                    Model(
+                        parent = ResourcePath(ResourceType.Model, "novashowcase", "block/path_clover"),
+                        textures = mapOf("0" to Model.Texture("novashowcase:block/andesite_clover_paving"))
+                    )
+                )
+            }
+        }
+    }
+    
+    val MOSSY_CLOVER_PAVING = NovaShowcase.item(Blocks.MOSSY_CLOVER_PAVING) {
+        modelDefinition {
+            model = buildModel {
+                ModelBuilder(
+                    Model(
+                        parent = ResourcePath(ResourceType.Model, "novashowcase", "block/path_clover"),
+                        textures = mapOf("0" to Model.Texture("novashowcase:block/mossy_cobblestone_clover_paving"))
+                    )
+                )
+            }
+        }
+    }
+    
+    val OAK_WOODEN_PATH = NovaShowcase.item(Blocks.OAK_WOODEN_PATH) {
+        behaviors(Fuel(burnTime = 150))
+        modelDefinition {
+            model = buildModel {
+                ModelBuilder(
+                    Model(
+                        parent = ResourcePath(ResourceType.Model, "novashowcase", "block/path_wooden"),
+                        textures = mapOf("0" to Model.Texture("novashowcase:block/oak_planks_path"))
+                    )
+                )
+            }
+        }
+    }
+    
+    val BRICK_BASKET_WEAVE_PAVING = NovaShowcase.item(Blocks.BRICK_BASKET_WEAVE_PAVING) {
+        modelDefinition {
+            model = buildModel {
+                ModelBuilder(
+                    Model(
+                        parent = ResourcePath(ResourceType.Model, "novashowcase", "block/path_basket_weave"),
+                        textures = mapOf("0" to Model.Texture("novashowcase:block/brick_basket_weave_paving"))
+                    )
+                )
+            }
+        }
     }
     
     // =========================================================================
@@ -886,16 +939,14 @@ object Items {
             Cooldown(cooldown = 8),
             ThrowableProjectile(
                 projectileType = ProjectileType.SNOWBALL,
-                baseSpeed = 1.65,
+                baseSpeed = 1.5,
                 consume = true
             ) {
-                display = ProjectileDisplay(scale = Vector3f(0.6f, 0.6f, 0.6f))
                 sounds = ProjectileSounds(
-                    launchSound = ProjectileSound("minecraft:entity.snowball.throw", volume = 0.7f, pitch = 0.8f),
+                    launchSound = ProjectileSound("minecraft:entity.snowball.throw", volume = 0.5f, pitch = 0.8f),
                     hitEntitySound = ProjectileSound("minecraft:block.stone.hit", volume = 1.0f, pitch = 1.1f),
                     hitBlockSound = ProjectileSound("minecraft:block.stone.break", volume = 0.8f, pitch = 1.2f)
                 )
-                trail = ProjectileTrail(Particle.CRIT, count = 1, intervalTicks = 2)
                 events {
                     onHitEntity { custom, target, _ ->
                         val living = target as? LivingEntity ?: return@onHitEntity

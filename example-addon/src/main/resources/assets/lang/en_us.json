@@ -86,7 +86,11 @@
     "item.novashowcase.archaeologist_brush":  "Archaeologist\u0027s Brush",
     "item.novashowcase.sky_thruster":  "Sky Thruster",
     "item.novashowcase.ember_striker":  "Ember Striker",
-    "item.novashowcase.storm_horn":  "Storm Horn"
-,
-  "item.novashowcase.wooden_elytra": "Wooden Elytra"
+    "item.novashowcase.storm_horn":  "Storm Horn",
+    "item.novashowcase.wooden_elytra":  "Wooden Elytra",
+    "block.novashowcase.mossy_clover_paving":  "Mossy Cobblestone Clover Paving",
+    "block.novashowcase.andesite_clover_paving":  "Andesite Clover Paving",
+    "block.novashowcase.brick_basket_weave_paving":  "Brick Basket Weave Paving",
+    "block.novashowcase.oak_wooden_path":  "Oak Wooden Path",
+    "enchantment.novashowcase.hooking":  "Hooking"
 }

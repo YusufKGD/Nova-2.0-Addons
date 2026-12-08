@@ -25,19 +25,30 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
 import org.bukkit.util.Vector
+import xyz.xenondevs.nova.context.Context
+import xyz.xenondevs.nova.context.ContextParamResolver
+import xyz.xenondevs.nova.context.intention.BlockPlace
 import xyz.xenondevs.nova.registry.tags.BlockTypeTags
+import xyz.xenondevs.nova.util.BlockFaceUtils
+import xyz.xenondevs.nova.util.calculateYaw
 import xyz.xenondevs.nova.world.block.NovaBlockState
+import xyz.xenondevs.nova.world.block.behavior.BlockBehavior
 import xyz.xenondevs.nova.world.block.behavior.Crop
 import xyz.xenondevs.nova.world.block.behavior.Sapling
+import xyz.xenondevs.nova.world.block.behavior.TallCrop
 import xyz.xenondevs.nova.world.block.blockType
 import xyz.xenondevs.nova.world.block.hasBehavior
 import xyz.xenondevs.nova.world.block.isNova
+import xyz.xenondevs.nova.world.block.state.property.BlockStateProperty
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_1
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_2
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_3
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_4
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_5
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_7
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.FACING_HORIZONTAL
+import org.bukkit.block.BlockSupport
+import org.bukkit.block.data.BlockData
 import xyz.xenondevs.nova.world.item.behavior.DeathProtectionLogic
 import xyz.xenondevs.nova.world.item.behavior.FertilizingLogic
 import xyz.xenondevs.nova.world.item.behavior.FishingRod
@@ -186,7 +197,7 @@ object EchoRodLogic : FishingRodLogic {
         val loc = hook.location
         loc.world?.spawnParticle(Particle.SONIC_BOOM, loc, 1)
         loc.world?.playSound(loc, Sound.BLOCK_SCULK_SHRIEKER_SHRIEK, SoundCategory.PLAYERS, 0.35f, 1.8f)
-        FishingRod.autoReel(player, hand, recastDelayTicks = 10L)
+        FishingRod.autoReel(player, hand, recastDelayTicks = 10L, hook = hook)
     }
     
     override fun onCatch(player: Player, rod: ItemStack, hand: EquipmentSlot, hook: FishHook, caught: Entity?) {
@@ -292,8 +303,8 @@ object WitheredBoneMealLogic : FertilizingLogic {
             return true
         }
         
-        // 3. Nova Crop / BerryBush -> decrement age (or wither to air at age 0)
-        if (type.hasBehavior<Crop>()) {
+        // 3. Nova Crop / BerryBush / TallCrop -> decrement age (or wither to air at age 0)
+        if (type.hasBehavior<Crop>() || type.hasBehavior<TallCrop>()) {
             val ageProp = AGE_PROPERTIES.firstOrNull { state[it] != null }
             if (ageProp != null) {
                 val age = state[ageProp] ?: 0
@@ -381,8 +392,16 @@ object WitheredBoneMealLogic : FertilizingLogic {
 object WoodenElytraLogic : GliderLogic {
     
     override fun onGlideStart(player: Player, elytra: ItemStack) {
-        updateWingLook(elytra)
+        if (updateWingLook(elytra)) {
+            player.equipment.setItem(EquipmentSlot.CHEST, elytra)
+        }
         player.world.spawnParticle(Particle.CLOUD, player.location.add(0.0, 0.8, 0.0), 4, 0.3, 0.2, 0.3, 0.02)
+    }
+    
+    override fun onGlideStop(player: Player, elytra: ItemStack) {
+        if (updateWingLook(elytra)) {
+            player.equipment.setItem(EquipmentSlot.CHEST, elytra)
+        }
     }
     
     override fun onGlideTick(player: Player, elytra: ItemStack, slot: EquipmentSlot, glideSeconds: Int) {
@@ -419,19 +438,13 @@ object WoodenElytraLogic : GliderLogic {
             world.spawnParticle(Particle.SMOKE, fxLoc, 3, 0.3, 0.2, 0.3, 0.02)
         }
         
+        // Emit gentle wind feathers/clouds without replacing the chest slot mid-flight,
+        // keeping Minecraft's native ElytraOnPlayerSoundInstance wind loop completely uninterrupted.
         if (glideSeconds % wearInterval == 0) {
             world.spawnParticle(Particle.CLOUD, fxLoc, 3, 0.35, 0.2, 0.35, 0.01)
-            if (player.gameMode != GameMode.CREATIVE && player.gameMode != GameMode.SPECTATOR) {
-                val maxDamage = elytra.getData(DataComponentTypes.MAX_DAMAGE) ?: 80
-                val curDamage = elytra.getData(DataComponentTypes.DAMAGE) ?: 0
-                if (curDamage < maxDamage - 1) {
-                    elytra.setData(DataComponentTypes.DAMAGE, (curDamage + 1).coerceAtMost(maxDamage - 1))
-                }
+            if (burn && player.gameMode != GameMode.CREATIVE && player.gameMode != GameMode.SPECTATOR) {
+                player.damageItemStack(slot, 1)
             }
-        }
-        
-        if (updateWingLook(elytra)) {
-            player.equipment.setItem(slot, elytra)
         }
     }
     
@@ -455,6 +468,53 @@ object WoodenElytraLogic : GliderLogic {
             .build()
         elytra.setData(DataComponentTypes.EQUIPPABLE, updated)
         return true
+    }
+    
+}
+
+/**
+ * Directional flat pathway/stepping-stone behavior (Macaw's Paths style):
+ * Orients to the placing player's horizontal facing, requires a sturdy floor beneath,
+ * and breaks cleanly if its supporting floor is removed.
+ */
+object PathwayBehavior : BlockBehavior {
+    
+    override val stateProperties: Set<BlockStateProperty<*>>
+        get() = setOf(FACING_HORIZONTAL)
+    
+    override suspend fun canPlace(block: Block, data: NovaBlockState, ctx: Context<BlockPlace>): Boolean =
+        canSurvive(block, data)
+    
+    override fun canSurvive(block: Block, state: NovaBlockState): Boolean {
+        val below = block.getRelative(BlockFace.DOWN)
+        return !below.isEmpty && !below.isLiquid && below.blockData.isFaceSturdy(BlockFace.UP, BlockSupport.FULL)
+    }
+    
+    override fun chooseBlockState(
+        block: Block,
+        state: NovaBlockState,
+        ctx: ContextParamResolver<BlockPlace>
+    ): NovaBlockState {
+        val playerFacing = ctx.resolve(BlockPlace.SOURCE_DIRECTION)
+            ?.calculateYaw()
+            ?.let(BlockFaceUtils::toCartesianFace)
+            ?: BlockFace.NORTH
+        return state.clone().apply {
+            this[FACING_HORIZONTAL] = playerFacing.oppositeFace
+        }
+    }
+    
+    override fun updateStateOnNeighborChange(
+        block: Block,
+        state: NovaBlockState,
+        neighbor: Block,
+        neighborState: BlockData
+    ): BlockData {
+        val dir = BlockFaceUtils.determineBlockFaceBetween(block, neighbor)
+        if (dir == BlockFace.DOWN && !canSurvive(block, state)) {
+            return BlockType.AIR.createBlockData()
+        }
+        return state
     }
     
 }
