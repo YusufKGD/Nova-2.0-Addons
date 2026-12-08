@@ -15,6 +15,7 @@ import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.BlockType
 import org.bukkit.block.data.Ageable
+import org.bukkit.block.data.Bisected
 import org.bukkit.entity.Entity
 import org.bukkit.entity.FishHook
 import org.bukkit.entity.LivingEntity
@@ -34,9 +35,11 @@ import xyz.xenondevs.nova.util.calculateYaw
 import xyz.xenondevs.nova.world.block.NovaBlockState
 import xyz.xenondevs.nova.world.block.behavior.BlockBehavior
 import xyz.xenondevs.nova.world.block.behavior.Crop
+import xyz.xenondevs.nova.world.block.behavior.DoublePlant
 import xyz.xenondevs.nova.world.block.behavior.Sapling
 import xyz.xenondevs.nova.world.block.behavior.TallCrop
 import xyz.xenondevs.nova.world.block.blockType
+import xyz.xenondevs.nova.world.block.getBehaviorOrNull
 import xyz.xenondevs.nova.world.block.hasBehavior
 import xyz.xenondevs.nova.world.block.isNova
 import xyz.xenondevs.nova.world.block.state.property.BlockStateProperty
@@ -46,6 +49,7 @@ import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_4
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_5
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_7
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.DOUBLE_BLOCK_HALF
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.FACING_HORIZONTAL
 import org.bukkit.block.BlockSupport
 import org.bukkit.block.data.BlockData
@@ -303,8 +307,23 @@ object WitheredBoneMealLogic : FertilizingLogic {
             return true
         }
         
-        // 3. Nova Crop / BerryBush / TallCrop -> decrement age (or wither to air at age 0)
-        if (type.hasBehavior<Crop>() || type.hasBehavior<TallCrop>()) {
+        // 3. Nova 2-block-tall crops (Green Grapes, Coffee, Guarana) -> wither BOTH halves in sync!
+        val tallCrop = type.getBehaviorOrNull<TallCrop>()
+        if (tallCrop != null) {
+            val bottom = tallCrop.resolveBottomBlock(block, state) ?: block
+            val top = bottom.getRelative(BlockFace.UP)
+            val topState = top.blockData as? NovaBlockState
+            val hadTop = topState != null && topState.blockType == type && topState[DOUBLE_BLOCK_HALF] == Bisected.Half.TOP
+            if (tallCrop.wither(block, state)) {
+                playWitherFx(bottom)
+                if (hadTop) playWitherFx(top)
+                return true
+            }
+            return false
+        }
+        
+        // 4. Nova single-block Crop / BerryBush -> decrement age (or wither to air at age 0)
+        if (type.hasBehavior<Crop>()) {
             val ageProp = AGE_PROPERTIES.firstOrNull { state[it] != null }
             if (ageProp != null) {
                 val age = state[ageProp] ?: 0
@@ -319,8 +338,26 @@ object WitheredBoneMealLogic : FertilizingLogic {
             }
         }
         
-        // 4. Nova Flowers -> wither away
-        if (type == Blocks.GLOWFLOWER.get() || type == Blocks.TALL_LAVENDER.get()) {
+        // 5. Nova 2-block-tall flowers/plants (Tall Lavender, Reed, Cattail) -> wither BOTH halves cleanly!
+        if (type.hasBehavior<DoublePlant>()) {
+            val half = state[DOUBLE_BLOCK_HALF]
+            val partner = when (half) {
+                Bisected.Half.BOTTOM -> block.getRelative(BlockFace.UP)
+                Bisected.Half.TOP -> block.getRelative(BlockFace.DOWN)
+                null -> null
+            }
+            val partnerState = partner?.blockData as? NovaBlockState
+            if (partner != null && partnerState != null && partnerState.blockType == type && partnerState[DOUBLE_BLOCK_HALF] != half) {
+                partner.setBlockData(BlockType.AIR.createBlockData(), false)
+                playWitherFx(partner)
+            }
+            setBlockType(block, BlockType.AIR)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 6. Nova Flowers -> wither away
+        if (type == Blocks.GLOWFLOWER.get()) {
             setBlockType(block, BlockType.AIR)
             playWitherFx(block)
             return true
@@ -354,17 +391,62 @@ object WitheredBoneMealLogic : FertilizingLogic {
             return true
         }
         
-        // 4. Flowers / Grass / Ferns -> wither away
+        // 4. Flowers / Grass / Ferns -> wither away (clearing both halves for 2-block-tall Bisected plants)
         if (type in BlockTypeTags.FLOWERS || type in WITHERABLE_FOLIAGE) {
+            val data = block.blockData
+            if (data is Bisected) {
+                val partner = block.getRelative(if (data.half == Bisected.Half.BOTTOM) BlockFace.UP else BlockFace.DOWN)
+                val partnerData = partner.blockData
+                if (partner.blockType == type && partnerData is Bisected && partnerData.half != data.half) {
+                    partner.setBlockData(BlockType.AIR.createBlockData(), false)
+                    playWitherFx(partner)
+                }
+            }
             setBlockType(block, BlockType.AIR)
             playWitherFx(block)
             return true
         }
         
-        // 5. Vanilla Ageable crops / sweet berry bushes / nether wart -> decrement age
+        // 5. Vanilla Ageable crops / sweet berry bushes / nether wart -> decrement age (syncing 2-block Bisected crops like Pitcher Crop)
         val data = block.blockData
         if (data is Ageable && data.age > 0) {
-            data.age -= 1
+            val newAge = data.age - 1
+            if (data is Bisected) {
+                val isTop = data.half == Bisected.Half.TOP
+                val bottomBlock = if (isTop) block.getRelative(BlockFace.DOWN) else block
+                val topBlock = if (isTop) block else block.getRelative(BlockFace.UP)
+                val bottomData = bottomBlock.blockData
+                val topData = topBlock.blockData
+                val hasValidBottom = bottomBlock.blockType == type && bottomData is Bisected && bottomData is Ageable && bottomData.half == Bisected.Half.BOTTOM
+                val hasValidTop = topBlock.blockType == type && topData is Bisected && topData is Ageable && topData.half == Bisected.Half.TOP
+                
+                // Vanilla Pitcher Crop is 2 blocks tall only for age >= 3; remove the upper half cleanly when shrinking below 3.
+                if (type == BlockType.PITCHER_CROP && newAge < 3) {
+                    if (hasValidTop) {
+                        topBlock.setBlockData(BlockType.AIR.createBlockData(), false)
+                        playWitherFx(topBlock)
+                    }
+                    if (hasValidBottom) {
+                        bottomData.age = newAge
+                        bottomBlock.setBlockData(bottomData, true)
+                        playWitherFx(bottomBlock)
+                    }
+                    return true
+                }
+                
+                if (hasValidTop) {
+                    topData.age = newAge
+                    topBlock.setBlockData(topData, false)
+                    playWitherFx(topBlock)
+                }
+                if (hasValidBottom) {
+                    bottomData.age = newAge
+                    bottomBlock.setBlockData(bottomData, true)
+                    playWitherFx(bottomBlock)
+                }
+                return true
+            }
+            data.age = newAge
             block.setBlockData(data, true)
             playWitherFx(block)
             return true

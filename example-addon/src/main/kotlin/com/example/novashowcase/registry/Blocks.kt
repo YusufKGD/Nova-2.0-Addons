@@ -447,14 +447,17 @@ object Blocks {
         }
     }
     
-    // First-class 16-Angle Standing + Wall Sign: real vanilla warped_sign backing, native SignBlockEntity double-sided text, Maple Sign Editor GUI texture!
+    // First-class 16-Angle Standing + Wall Sign: real vanilla sign backing, native SignBlockEntity double-sided text,
+    // warm acacia editor silhouette so vanilla warped_sign keeps its own model and GUI texture untouched!
     val MAPLE_SIGN = NovaShowcase.tileEntity("maple_sign", ::SignTileEntity) {
         tickrate(0)
         behaviors(
             Sign(
                 rotation16 = true,
                 hostWood = SignHostWood.WARPED,
-                editorGuiTexture = Key.key("novashowcase", "gui/signs/maple")
+                editorWood = SignHostWood.ACACIA,
+                editorGuiTexture = Key.key("novashowcase", "gui/signs/maple"),
+                overwriteHostGuiTexture = false
             ),
             TileEntityInteractive,
             BlockDrops
@@ -489,14 +492,17 @@ object Blocks {
         }
     }
     
-    // First-class 16-Angle Ceiling + Wall Hanging Sign: real vanilla warped_hanging_sign backing, native SignBlockEntity text, Maple Hanging Sign Editor GUI texture!
+    // First-class 16-Angle Ceiling + Wall Hanging Sign: real vanilla hanging sign backing, native SignBlockEntity text,
+    // warm acacia editor silhouette so vanilla warped_hanging_sign keeps its own model and GUI texture untouched!
     val MAPLE_HANGING_SIGN = NovaShowcase.tileEntity("maple_hanging_sign", ::SignTileEntity) {
         tickrate(0)
         behaviors(
             HangingSign(
                 rotation16 = true,
                 hostWood = SignHostWood.WARPED,
-                editorGuiTexture = Key.key("novashowcase", "gui/hanging_signs/maple")
+                editorWood = SignHostWood.ACACIA,
+                editorGuiTexture = Key.key("novashowcase", "gui/hanging_signs/maple"),
+                overwriteHostGuiTexture = false
             ),
             TileEntityInteractive,
             BlockDrops
@@ -1023,7 +1029,8 @@ object Blocks {
         }
     }
     
-    // Flora Strawberry Bush: authentic vanilla sweet_berry_bush collider, client-predicted slowdown & pricking!
+    // Flora Strawberry Bush: zero-entity progressive backing (TRIPWIRE_ATTACHED -> TRIPWIRE_UNATTACHED -> SUGAR_CANE),
+    // client-predicted slowdown & vanilla-faithful movement pricking without stealing sweet_berry_bush!
     val STRAWBERRY_BUSH: RegistryEntry.Paper<BlockType> =
         NovaShowcase.block("strawberry_bush") {
             behaviors(
@@ -1050,10 +1057,7 @@ object Blocks {
             )
             breakable(hardness = 0.0)
             sounds(SoundGroup.SWEET_BERRY_BUSH)
-            entityBacked(
-                stateSelector = BerryBush.collider(),
-                eraseSelectedVanillaModels = true
-            ) {
+            stateBacked(categorySelector = BerryBush.backingCategories(ageProperty = { AGE_3 })) {
                 val age = (getPropertyValueOrNull(AGE_3) ?: 0).coerceIn(0, 3)
                 createCrossModel("block/strawberry_bush_stage$age")
             }
