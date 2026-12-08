@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:maple_sign",
+    "amount":  3,
+    "category":  "misc",
+    "shape":  [
+                  "###",
+                  "###",
+                  " / "
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_planks",
+                        "/":  "minecraft:stick"
+                    }
+}

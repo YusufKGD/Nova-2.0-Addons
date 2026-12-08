@@ -1,0 +1,11 @@
+{
+    "result":  "minecraft:black_dye",
+    "amount":  1,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:withered_bone_meal",
+                            "amount":  1
+                        }
+                    ]
+}

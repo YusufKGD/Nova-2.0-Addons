@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:ember_striker",
+    "amount":  1,
+    "category":  "equipment",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:emerald",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "minecraft:flint",
+                            "amount":  1
+                        }
+                    ]
+}

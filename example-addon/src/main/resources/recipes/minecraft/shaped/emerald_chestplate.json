@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:emerald_chestplate",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "E E",
+                  "EEE",
+                  "EEE"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald"
+                    }
+}

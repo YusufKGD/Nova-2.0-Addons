@@ -1,0 +1,4 @@
+consume: true
+protect_from_void: true
+allow_from_inventory: true
+void_teleport_offset: 64.0

@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:maple_boat",
+    "amount":  1,
+    "category":  "misc",
+    "shape":  [
+                  "# #",
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_planks"
+                    }
+}

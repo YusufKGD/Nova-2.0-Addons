@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:emerald_hammer",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "EEE",
+                  " E ",
+                  " S "
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald",
+                        "S":  "minecraft:stick"
+                    }
+}

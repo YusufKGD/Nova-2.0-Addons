@@ -1,0 +1,7 @@
+attack_damage: 6.0
+attack_speed: 1.15
+max_durability: 375
+damage_multiplier: 1.35
+max_reach: 5.0
+max_creative_reach: 7.0
+swing_duration: 13

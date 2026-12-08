@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:eagle_spyglass",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " E ",
+                  " S ",
+                  " C "
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald",
+                        "S":  "minecraft:spyglass",
+                        "C":  "minecraft:copper_ingot"
+                    }
+}

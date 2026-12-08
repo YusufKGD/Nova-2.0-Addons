@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:maple_hanging_sign",
+    "amount":  6,
+    "category":  "misc",
+    "shape":  [
+                  "X X",
+                  "###",
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:stripped_maple_log",
+                        "X":  "minecraft:iron_chain"
+                    }
+}

@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:maple_chest_boat",
+    "amount":  1,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:maple_boat",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "minecraft:chest",
+                            "amount":  1
+                        }
+                    ]
+}

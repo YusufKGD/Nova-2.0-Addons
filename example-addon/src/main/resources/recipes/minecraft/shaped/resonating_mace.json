@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:resonating_mace",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " H ",
+                  " R "
+              ],
+    "ingredients":  {
+                        "H":  "minecraft:heavy_core",
+                        "R":  "novashowcase:resonating_rod"
+                    }
+}

@@ -1,0 +1,23 @@
+{
+    "result":  "novashowcase:emerald_paxel",
+    "amount":  1,
+    "category":  "equipment",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:emerald_axe",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "novashowcase:emerald_pickaxe",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "novashowcase:emerald_shovel",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "novashowcase:emerald_hoe",
+                            "amount":  1
+                        }
+                    ]
+}

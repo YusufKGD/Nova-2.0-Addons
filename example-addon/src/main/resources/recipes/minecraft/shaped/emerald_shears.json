@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:emerald_shears",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " E",
+                  "E "
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald"
+                    }
+}

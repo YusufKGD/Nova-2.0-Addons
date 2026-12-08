@@ -1,0 +1,6 @@
+{
+  "parent": "novashowcase:block/template_maple_leaf_litter_4",
+  "textures": {
+    "texture": "novashowcase:block/maple_leaf_litter"
+  }
+}

@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:maple_fence_gate",
+    "amount":  1,
+    "category":  "redstone",
+    "shape":  [
+                  "/#/",
+                  "/#/"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_planks",
+                        "/":  "minecraft:stick"
+                    }
+}

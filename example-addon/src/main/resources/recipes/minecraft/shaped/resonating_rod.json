@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:resonating_rod",
+    "amount":  1,
+    "category":  "misc",
+    "shape":  [
+                  "ECE",
+                  "EBE",
+                  "EEE"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:echo_shard",
+                        "C":  "minecraft:sculk_catalyst",
+                        "B":  "minecraft:breeze_rod"
+                    }
+}

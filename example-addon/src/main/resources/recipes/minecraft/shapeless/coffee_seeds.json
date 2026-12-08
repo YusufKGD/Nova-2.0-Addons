@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:coffee_seeds",
+    "amount":  1,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:coffee_berries",
+                            "amount":  1
+                        }
+                    ]
+}

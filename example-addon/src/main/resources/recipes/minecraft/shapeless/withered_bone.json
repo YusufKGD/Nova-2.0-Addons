@@ -1,0 +1,19 @@
+{
+    "result":  "novashowcase:withered_bone",
+    "amount":  2,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:bone",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "minecraft:coal",
+                            "amount":  1
+                        },
+                        {
+                            "item":  "minecraft:wither_rose",
+                            "amount":  1
+                        }
+                    ]
+}

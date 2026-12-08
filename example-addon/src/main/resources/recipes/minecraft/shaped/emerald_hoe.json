@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:emerald_hoe",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "EE",
+                  " S",
+                  " S"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald",
+                        "S":  "minecraft:stick"
+                    }
+}

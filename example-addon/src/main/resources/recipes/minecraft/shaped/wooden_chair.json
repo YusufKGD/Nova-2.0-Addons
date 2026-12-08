@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:wooden_chair",
+    "amount":  1,
+    "category":  "misc",
+    "shape":  [
+                  "#  ",
+                  "###",
+                  "# #"
+              ],
+    "ingredients":  {
+                        "#":  "#minecraft:planks"
+                    }
+}

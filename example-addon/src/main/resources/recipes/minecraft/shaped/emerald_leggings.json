@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:emerald_leggings",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "EEE",
+                  "E E",
+                  "E E"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald"
+                    }
+}

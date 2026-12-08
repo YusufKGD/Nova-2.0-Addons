@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:throwing_pebble",
+    "amount":  4,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:cobblestone",
+                            "amount":  1
+                        }
+                    ]
+}

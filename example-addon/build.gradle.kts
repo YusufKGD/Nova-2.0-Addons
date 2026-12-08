@@ -30,7 +30,7 @@ addon {
     name.set("NovaShowcase")
     version.set(project.version.toString())
     main.set("com.example.novashowcase.NovaShowcase")
-    description.set("Example Nova 2.0 addon showcasing custom stairs, slabs, fences, walls, doors, trapdoors, redstone blocks, projectiles, and custom tridents.")
+    description.set("Complete Nova 2.0 flagship reference addon showcasing full Maple wood set (shelf, 16-angle signs, boats), crystals, plants, crops, emerald armor/tools/spear/hammer/paxel, void totem, resonating mace, stormseeker trident, ender bundle, custom jukebox disc, echo rod, and withered bone meal.")
     authors.set(listOf("NovaShowcase"))
 }
 

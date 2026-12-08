@@ -1,0 +1,359 @@
+package com.example.novashowcase.behavior
+
+import com.example.novashowcase.registry.Blocks
+import org.bukkit.FluidCollisionMode
+import org.bukkit.Particle
+import org.bukkit.Sound
+import org.bukkit.SoundCategory
+import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
+import org.bukkit.block.BlockType
+import org.bukkit.block.data.Ageable
+import org.bukkit.entity.Entity
+import org.bukkit.entity.FishHook
+import org.bukkit.entity.LivingEntity
+import org.bukkit.entity.Player
+import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.ItemStack
+import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
+import org.bukkit.util.Vector
+import xyz.xenondevs.nova.registry.tags.BlockTypeTags
+import xyz.xenondevs.nova.world.block.NovaBlockState
+import xyz.xenondevs.nova.world.block.behavior.Crop
+import xyz.xenondevs.nova.world.block.behavior.Sapling
+import xyz.xenondevs.nova.world.block.blockType
+import xyz.xenondevs.nova.world.block.hasBehavior
+import xyz.xenondevs.nova.world.block.isNova
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_1
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_2
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_3
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_4
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_5
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_7
+import xyz.xenondevs.nova.world.item.behavior.DeathProtectionLogic
+import xyz.xenondevs.nova.world.item.behavior.FertilizingLogic
+import xyz.xenondevs.nova.world.item.behavior.FishingRod
+import xyz.xenondevs.nova.world.item.behavior.FishingRodLogic
+import xyz.xenondevs.nova.world.item.behavior.ItemBehavior
+import xyz.xenondevs.nova.world.item.behavior.MaceLogic
+import java.util.UUID
+
+/**
+ * Custom [ItemBehavior] implementing authentic 3x3 mining for the Emerald Hammer (More Tools and Armor).
+ * Mines a 3x3 plane perpendicular to the block face the player mined, respecting pickaxe mineability
+ * and sneaking (hold Shift to mine a single block cleanly).
+ */
+object EmeraldHammerBehavior : ItemBehavior {
+    
+    private val activeMiners = HashSet<UUID>()
+    
+    private val PICKAXE_NOVA_BLOCKS by lazy {
+        setOf(
+            Blocks.BLACK_SANDSTONE.get(),
+            Blocks.BLACK_SANDSTONE_WALL.get(),
+            Blocks.ROSE_QUARTZ_BLOCK.get(),
+            Blocks.SMALL_ROSE_QUARTZ_BUD.get(),
+            Blocks.MEDIUM_ROSE_QUARTZ_BUD.get(),
+            Blocks.LARGE_ROSE_QUARTZ_BUD.get(),
+            Blocks.ROSE_QUARTZ_CLUSTER.get(),
+            Blocks.WITHERED_BONE_BLOCK.get()
+        )
+    }
+    
+    override fun handleBreakBlock(player: Player, itemStack: ItemStack, event: BlockBreakEvent) {
+        if (event.isCancelled || player.isSneaking || !activeMiners.add(player.uniqueId))
+            return
+        try {
+            val origin = event.block
+            val originType = origin.blockType
+            if (!isPickaxeBlock(originType))
+                return
+            
+            val hit = player.rayTraceBlocks(6.0, FluidCollisionMode.NEVER)
+            val face = hit?.hitBlockFace ?: inferFaceFromLook(player)
+            val offsets = planeOffsets(face)
+            
+            for ([dx, dy, dz] in offsets) {
+                val neighbor = origin.getRelative(dx, dy, dz)
+                val neighborType = neighbor.blockType
+                if (neighbor.isEmpty || neighbor.isLiquid || neighborType.hardness < 0f)
+                    continue
+                if (!isPickaxeBlock(neighborType))
+                    continue
+                if (neighborType.hardness > originType.hardness + 4.0f)
+                    continue
+                player.breakBlock(neighbor)
+            }
+        } finally {
+            activeMiners.remove(player.uniqueId)
+        }
+    }
+    
+    private fun isPickaxeBlock(type: BlockType): Boolean {
+        if (type in BlockTypeTags.MINEABLE_PICKAXE)
+            return true
+        return type.isNova && type in PICKAXE_NOVA_BLOCKS
+    }
+    
+    private fun inferFaceFromLook(player: Player): BlockFace {
+        val pitch = player.location.pitch
+        if (pitch > 50f || pitch < -50f) return BlockFace.UP
+        return when (player.facing) {
+            BlockFace.NORTH, BlockFace.SOUTH -> BlockFace.NORTH
+            else -> BlockFace.EAST
+        }
+    }
+    
+    private fun planeOffsets(face: BlockFace): List<Triple<Int, Int, Int>> = buildList {
+        for (a in -1..1) {
+            for (b in -1..1) {
+                if (a == 0 && b == 0) continue
+                when (face) {
+                    BlockFace.UP, BlockFace.DOWN -> add(Triple(a, 0, b))
+                    BlockFace.NORTH, BlockFace.SOUTH -> add(Triple(a, b, 0))
+                    BlockFace.EAST, BlockFace.WEST -> add(Triple(0, b, a))
+                    else -> add(Triple(a, b, 0))
+                }
+            }
+        }
+    }
+    
+}
+
+/**
+ * Custom [MaceLogic] implementing Elemental Maces' **Resonating Mace**:
+ * Smash impacts unleash a Warden Sonic Boom shockwave across a 4-block radius, dealing bonus sonic
+ * damage, radial knockback, and brief Blindness while spawning `SONIC_BOOM` particles.
+ */
+object ResonatingMaceLogic : MaceLogic {
+    
+    override fun onSmash(
+        attacker: LivingEntity,
+        target: LivingEntity,
+        mace: ItemStack,
+        fallDistance: Double,
+        heavy: Boolean
+    ) {
+        val center = target.location.add(0.0, target.height * 0.5, 0.0)
+        val world = center.world ?: return
+        
+        world.spawnParticle(Particle.SONIC_BOOM, center, 1)
+        world.spawnParticle(Particle.SCULK_SOUL, center, if (heavy) 24 else 14, 1.2, 0.6, 1.2, 0.08)
+        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.2f, if (heavy) 0.9f else 1.15f)
+        
+        val radius = if (heavy) 5.0 else 4.0
+        val bonusSonicDamage = if (heavy) 6.0 else 3.0
+        for (nearby in world.getNearbyLivingEntities(center, radius)) {
+            if (nearby.uniqueId == attacker.uniqueId) continue
+            if (nearby.uniqueId != target.uniqueId) {
+                nearby.damage(bonusSonicDamage, attacker)
+            }
+            val push = nearby.location.toVector().subtract(center.toVector())
+            if (push.lengthSquared() > 0.001) {
+                push.normalize().multiply(if (heavy) 1.15 else 0.75).setY(0.45)
+                nearby.velocity = nearby.velocity.add(push)
+            } else {
+                nearby.velocity = nearby.velocity.add(Vector(0.0, 0.45, 0.0))
+            }
+            nearby.addPotionEffect(PotionEffect(PotionEffectType.BLINDNESS, if (heavy) 60 else 35, 0))
+        }
+    }
+    
+}
+
+/**
+ * Custom [FishingRodLogic] implementing **Echo Rod**:
+ * Plays sculk resonance particles on cast and automatically reels in the catch + re-casts
+ * hands-free whenever a fish bites (`onBite` -> [FishingRod.autoReel]).
+ */
+object EchoRodLogic : FishingRodLogic {
+    
+    override fun onCast(player: Player, rod: ItemStack, hand: EquipmentSlot, hook: FishHook) {
+        hook.world.spawnParticle(Particle.SCULK_CHARGE_POP, hook.location, 6, 0.15, 0.15, 0.15, 0.02)
+        player.world.playSound(player.location, Sound.BLOCK_SCULK_SENSOR_CLICKING, SoundCategory.PLAYERS, 0.5f, 1.4f)
+    }
+    
+    override fun onBite(player: Player, rod: ItemStack, hand: EquipmentSlot, hook: FishHook) {
+        val loc = hook.location
+        loc.world?.spawnParticle(Particle.SONIC_BOOM, loc, 1)
+        loc.world?.playSound(loc, Sound.BLOCK_SCULK_SHRIEKER_SHRIEK, SoundCategory.PLAYERS, 0.35f, 1.8f)
+        FishingRod.autoReel(player, hand, recastDelayTicks = 10L)
+    }
+    
+    override fun onCatch(player: Player, rod: ItemStack, hand: EquipmentSlot, hook: FishHook, caught: Entity?) {
+        player.world.spawnParticle(Particle.SCULK_SOUL, player.location.add(0.0, 1.2, 0.0), 8, 0.3, 0.3, 0.3, 0.04)
+    }
+    
+}
+
+/**
+ * Custom [DeathProtectionLogic] implementing **Void Totem**:
+ * Emits chorus/portal rescue particles and Ender teleport audio whenever the totem pulls the
+ * player out of the void.
+ */
+object VoidTotemLogic : DeathProtectionLogic {
+    
+    override fun onVoidProtect(entity: LivingEntity, totem: ItemStack, hand: EquipmentSlot?) {
+        val loc = entity.location.add(0.0, 1.0, 0.0)
+        entity.world.spawnParticle(Particle.REVERSE_PORTAL, loc, 45, 0.6, 0.8, 0.6, 0.15)
+        entity.world.spawnParticle(Particle.END_ROD, loc, 20, 0.5, 0.7, 0.5, 0.08)
+        entity.world.playSound(loc, Sound.ITEM_CHORUS_FRUIT_TELEPORT, SoundCategory.PLAYERS, 1.0f, 0.85f)
+    }
+    
+}
+
+/**
+ * Custom [FertilizingLogic] implementing **Withered Bone Meal** (`Fertilizing(overrideVanilla = true)`):
+ * Reverses plant life on both vanilla AND Nova blocks using pure [BlockType] APIs:
+ * - Decrements growth age on vanilla [Ageable] crops/saplings/berries & Nova [Crop] / `BerryBush` blocks
+ * - Withers vanilla & Nova saplings into `DEAD_BUSH`
+ * - Withers grass, mycelium, podzol, moss & `origin_grass_block` into `DIRT`
+ * - Withers flowers & tall grass into air
+ * - Withers live coral blocks/fans into dead coral variants
+ */
+object WitheredBoneMealLogic : FertilizingLogic {
+    
+    private val AGE_PROPERTIES = listOf(AGE_7, AGE_5, AGE_4, AGE_3, AGE_2, AGE_1)
+    
+    private val LIVE_TO_DEAD_CORAL: Map<BlockType, BlockType> = mapOf(
+        BlockType.TUBE_CORAL_BLOCK to BlockType.DEAD_TUBE_CORAL_BLOCK,
+        BlockType.BRAIN_CORAL_BLOCK to BlockType.DEAD_BRAIN_CORAL_BLOCK,
+        BlockType.BUBBLE_CORAL_BLOCK to BlockType.DEAD_BUBBLE_CORAL_BLOCK,
+        BlockType.FIRE_CORAL_BLOCK to BlockType.DEAD_FIRE_CORAL_BLOCK,
+        BlockType.HORN_CORAL_BLOCK to BlockType.DEAD_HORN_CORAL_BLOCK,
+        BlockType.TUBE_CORAL to BlockType.DEAD_TUBE_CORAL,
+        BlockType.BRAIN_CORAL to BlockType.DEAD_BRAIN_CORAL,
+        BlockType.BUBBLE_CORAL to BlockType.DEAD_BUBBLE_CORAL,
+        BlockType.FIRE_CORAL to BlockType.DEAD_FIRE_CORAL,
+        BlockType.HORN_CORAL to BlockType.DEAD_HORN_CORAL,
+        BlockType.TUBE_CORAL_FAN to BlockType.DEAD_TUBE_CORAL_FAN,
+        BlockType.BRAIN_CORAL_FAN to BlockType.DEAD_BRAIN_CORAL_FAN,
+        BlockType.BUBBLE_CORAL_FAN to BlockType.DEAD_BUBBLE_CORAL_FAN,
+        BlockType.FIRE_CORAL_FAN to BlockType.DEAD_FIRE_CORAL_FAN,
+        BlockType.HORN_CORAL_FAN to BlockType.DEAD_HORN_CORAL_FAN
+    )
+    
+    private val WITHERABLE_SOILS = setOf(
+        BlockType.GRASS_BLOCK,
+        BlockType.PODZOL,
+        BlockType.MYCELIUM,
+        BlockType.MOSS_BLOCK
+    )
+    
+    private val WITHERABLE_FOLIAGE = setOf(
+        BlockType.SHORT_GRASS,
+        BlockType.TALL_GRASS,
+        BlockType.FERN,
+        BlockType.LARGE_FERN
+    )
+    
+    override fun fertilizeBlock(player: Player, itemStack: ItemStack, block: Block, face: BlockFace): Boolean {
+        val novaState = block.blockData as? NovaBlockState
+        if (novaState != null) {
+            return witherNovaBlock(block, novaState)
+        }
+        return witherVanillaBlock(block)
+    }
+    
+    private fun setBlockType(block: Block, target: BlockType) {
+        block.setBlockData(target.createBlockData(), true)
+    }
+    
+    private fun witherNovaBlock(block: Block, state: NovaBlockState): Boolean {
+        val type = block.blockType
+        if (!type.isNova) return false
+        
+        // 1. Nova Sapling -> Dead Bush
+        if (type.hasBehavior<Sapling>()) {
+            setBlockType(block, BlockType.DEAD_BUSH)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 2. Nova Origin Grass -> Dirt
+        if (type == Blocks.ORIGIN_GRASS_BLOCK.get()) {
+            setBlockType(block, BlockType.DIRT)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 3. Nova Crop / BerryBush -> decrement age (or wither to air at age 0)
+        if (type.hasBehavior<Crop>()) {
+            val ageProp = AGE_PROPERTIES.firstOrNull { state[it] != null }
+            if (ageProp != null) {
+                val age = state[ageProp] ?: 0
+                if (age > 0) {
+                    val regressed = state.clone().apply { this[ageProp] = age - 1 }
+                    block.setBlockData(regressed, true)
+                } else {
+                    setBlockType(block, BlockType.AIR)
+                }
+                playWitherFx(block)
+                return true
+            }
+        }
+        
+        // 4. Nova Flowers -> wither away
+        if (type == Blocks.GLOWFLOWER.get() || type == Blocks.TALL_LAVENDER.get()) {
+            setBlockType(block, BlockType.AIR)
+            playWitherFx(block)
+            return true
+        }
+        
+        return false
+    }
+    
+    private fun witherVanillaBlock(block: Block): Boolean {
+        val type = block.blockType
+        
+        // 1. Vanilla Saplings -> Dead Bush
+        if (type in BlockTypeTags.SAPLINGS) {
+            setBlockType(block, BlockType.DEAD_BUSH)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 2. Grass / Podzol / Mycelium / Moss -> Dirt
+        if (type in WITHERABLE_SOILS) {
+            setBlockType(block, BlockType.DIRT)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 3. Live Coral -> Dead Coral
+        val deadCoral = LIVE_TO_DEAD_CORAL[type]
+        if (deadCoral != null) {
+            setBlockType(block, deadCoral)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 4. Flowers / Grass / Ferns -> wither away
+        if (type in BlockTypeTags.FLOWERS || type in WITHERABLE_FOLIAGE) {
+            setBlockType(block, BlockType.AIR)
+            playWitherFx(block)
+            return true
+        }
+        
+        // 5. Vanilla Ageable crops / sweet berry bushes / nether wart -> decrement age
+        val data = block.blockData
+        if (data is Ageable && data.age > 0) {
+            data.age -= 1
+            block.setBlockData(data, true)
+            playWitherFx(block)
+            return true
+        }
+        
+        return false
+    }
+    
+    private fun playWitherFx(block: Block) {
+        val loc = block.location.add(0.5, 0.5, 0.5)
+        block.world.spawnParticle(Particle.SMOKE, loc, 10, 0.3, 0.3, 0.3, 0.02)
+        block.world.spawnParticle(Particle.ASH, loc, 8, 0.3, 0.3, 0.3, 0.01)
+        block.world.playSound(loc, Sound.ENTITY_WITHER_SKELETON_STEP, SoundCategory.BLOCKS, 0.8f, 0.7f)
+    }
+    
+}

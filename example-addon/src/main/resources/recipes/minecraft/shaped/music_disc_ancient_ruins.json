@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:music_disc_ancient_ruins",
+    "amount":  1,
+    "category":  "misc",
+    "shape":  [
+                  "EEE",
+                  "EDE",
+                  "EEE"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:echo_shard",
+                        "D":  "minecraft:music_disc_13"
+                    }
+}

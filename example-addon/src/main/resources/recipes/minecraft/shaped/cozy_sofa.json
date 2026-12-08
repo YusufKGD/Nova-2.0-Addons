@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:cozy_sofa",
+    "amount":  1,
+    "category":  "misc",
+    "shape":  [
+                  "W W",
+                  "WWW",
+                  "PPP"
+              ],
+    "ingredients":  {
+                        "W":  "#minecraft:wool",
+                        "P":  "#minecraft:planks"
+                    }
+}

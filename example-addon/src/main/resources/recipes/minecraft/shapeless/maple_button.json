@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:maple_button",
+    "amount":  1,
+    "category":  "redstone",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:maple_planks",
+                            "amount":  1
+                        }
+                    ]
+}

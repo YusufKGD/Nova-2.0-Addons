@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:maple_shelf",
+    "amount":  6,
+    "category":  "misc",
+    "shape":  [
+                  "###",
+                  "   ",
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:stripped_maple_log"
+                    }
+}

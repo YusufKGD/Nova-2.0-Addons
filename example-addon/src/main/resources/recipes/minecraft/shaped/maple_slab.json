@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:maple_slab",
+    "amount":  6,
+    "category":  "building",
+    "shape":  [
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_planks"
+                    }
+}

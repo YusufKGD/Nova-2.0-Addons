@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:archaeologist_brush",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " F ",
+                  " E ",
+                  " S "
+              ],
+    "ingredients":  {
+                        "F":  "minecraft:feather",
+                        "E":  "minecraft:emerald",
+                        "S":  "minecraft:stick"
+                    }
+}

@@ -1,0 +1,10 @@
+{
+  "music_disc.ancient_ruins": {
+    "sounds": [
+      {
+        "name": "novashowcase:records/ancient_ruins",
+        "stream": true
+      }
+    ]
+  }
+}

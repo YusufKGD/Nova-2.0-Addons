@@ -1,0 +1,16 @@
+{
+    "result":  "novashowcase:totem_of_void_undying",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "cec",
+                  "ltl",
+                  " e "
+              ],
+    "ingredients":  {
+                        "c":  "minecraft:chorus_fruit",
+                        "e":  "minecraft:ender_eye",
+                        "l":  "minecraft:lapis_lazuli",
+                        "t":  "minecraft:totem_of_undying"
+                    }
+}

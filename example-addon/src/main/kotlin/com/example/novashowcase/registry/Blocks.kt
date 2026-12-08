@@ -1,16 +1,24 @@
 package com.example.novashowcase.registry
 
 import com.example.novashowcase.NovaShowcase
-import net.kyori.adventure.key.Key
 import net.minecraft.tags.BlockTags
+import net.minecraft.world.level.block.state.properties.SideChainPart
 import org.bukkit.TreeType
+import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
+import org.bukkit.block.BlockType
 import org.bukkit.block.data.Bisected
 import org.bukkit.block.data.FaceAttachable
 import org.bukkit.block.data.type.Door as BukkitDoor
 import org.bukkit.block.data.type.Wall as BukkitWall
+import org.bukkit.enchantments.Enchantment
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.ItemType
+import xyz.xenondevs.nova.context.Context
+import xyz.xenondevs.nova.context.intention.BlockBreak
 import xyz.xenondevs.nova.initialize.Init
 import xyz.xenondevs.nova.initialize.InitStage
+import xyz.xenondevs.nova.registry.RegistryEntry
 import xyz.xenondevs.nova.registry.entries.BlockTypeEntries
 import xyz.xenondevs.nova.registry.tags.BlockTypeTags
 import xyz.xenondevs.nova.resources.ResourcePath
@@ -21,8 +29,8 @@ import xyz.xenondevs.nova.resources.builder.model.Model
 import xyz.xenondevs.nova.resources.builder.model.ModelBuilder
 import xyz.xenondevs.nova.world.block.NovaBlockState
 import xyz.xenondevs.nova.world.block.behavior.BerryBush
+import xyz.xenondevs.nova.world.block.behavior.BlockBehavior
 import xyz.xenondevs.nova.world.block.behavior.BlockDrops
-import xyz.xenondevs.nova.world.block.behavior.Bouncy
 import xyz.xenondevs.nova.world.block.behavior.Budding
 import xyz.xenondevs.nova.world.block.behavior.Bush
 import xyz.xenondevs.nova.world.block.behavior.Button
@@ -31,24 +39,22 @@ import xyz.xenondevs.nova.world.block.behavior.DirectionalAttached
 import xyz.xenondevs.nova.world.block.behavior.Door
 import xyz.xenondevs.nova.world.block.behavior.DoublePlant
 import xyz.xenondevs.nova.world.block.behavior.DoubleWaterPlant
-import xyz.xenondevs.nova.world.block.behavior.ExperienceDrops
 import xyz.xenondevs.nova.world.block.behavior.Fence
 import xyz.xenondevs.nova.world.block.behavior.FenceGate
 import xyz.xenondevs.nova.world.block.behavior.FloatingPlant
 import xyz.xenondevs.nova.world.block.behavior.Gravity
 import xyz.xenondevs.nova.world.block.behavior.GrowingPlantBody
 import xyz.xenondevs.nova.world.block.behavior.GrowingPlantHead
-import xyz.xenondevs.nova.world.block.behavior.Hanging
-import xyz.xenondevs.nova.world.block.behavior.Lantern
+import xyz.xenondevs.nova.world.block.behavior.HangingSign
 import xyz.xenondevs.nova.world.block.behavior.Leaves
 import xyz.xenondevs.nova.world.block.behavior.LiquidSolidifiable
 import xyz.xenondevs.nova.world.block.behavior.Multiface
 import xyz.xenondevs.nova.world.block.behavior.NearLiquid
-import xyz.xenondevs.nova.world.block.behavior.Pane
 import xyz.xenondevs.nova.world.block.behavior.Pillar
 import xyz.xenondevs.nova.world.block.behavior.PressurePlate
-import xyz.xenondevs.nova.world.block.behavior.RedstoneLamp
 import xyz.xenondevs.nova.world.block.behavior.Sapling
+import xyz.xenondevs.nova.world.block.behavior.Shelf
+import xyz.xenondevs.nova.world.block.behavior.Sign
 import xyz.xenondevs.nova.world.block.behavior.Sittable
 import xyz.xenondevs.nova.world.block.behavior.Slab
 import xyz.xenondevs.nova.world.block.behavior.Sofa
@@ -57,28 +63,36 @@ import xyz.xenondevs.nova.world.block.behavior.SpreadingSoil
 import xyz.xenondevs.nova.world.block.behavior.Stackable
 import xyz.xenondevs.nova.world.block.behavior.Stairs
 import xyz.xenondevs.nova.world.block.behavior.Strippable
+import xyz.xenondevs.nova.world.block.behavior.TileEntityInteractive
 import xyz.xenondevs.nova.world.block.behavior.Trapdoor
 import xyz.xenondevs.nova.world.block.behavior.VerticalCrop
 import xyz.xenondevs.nova.world.block.behavior.Wall
 import xyz.xenondevs.nova.world.block.behavior.WaterPlant
+import xyz.xenondevs.nova.world.block.blockType
+import xyz.xenondevs.nova.world.block.itemTypeOrNull
 import xyz.xenondevs.nova.world.block.sound.SoundGroup
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_3
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_4
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_5
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.AGE_7
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.ATTACHED
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.ATTACH_FACE
-import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.BERRIES
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.DISTANCE
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.DOOR_HINGE
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.DOUBLE_BLOCK_HALF
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.DOWN
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.EAST
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.FACING_CARTESIAN
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.FACING_HORIZONTAL
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.FACING_ROTATION
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.FLOWER_AMOUNT
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.HALF
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.IN_WALL
-import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.LIT
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.NORTH
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.OPEN
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.PERSISTENT
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.POWERED
+import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.SIDE_CHAIN_PART
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.SOUTH
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.UP
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.WALL_EAST
@@ -87,82 +101,146 @@ import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.WALL_WEST
 import xyz.xenondevs.nova.world.block.state.property.DefaultBlockStateProperties.WEST
 import xyz.xenondevs.nova.world.block.state.property.IntProperty
+import xyz.xenondevs.nova.world.block.tileentity.ShelfTileEntity
+import xyz.xenondevs.nova.world.block.tileentity.SignTileEntity
 import xyz.xenondevs.nova.world.item.tool.VanillaToolCategories
 import xyz.xenondevs.nova.world.item.tool.VanillaToolTiers
+import kotlin.random.Random
 
 @Init(stage = InitStage.PRE_PACK)
 object Blocks {
-
-    private const val PALM_PLANKS_TEX = "novashowcase:block/palm_planks"
+    
+    private const val MAPLE_PLANKS_TEX = "novashowcase:block/maple_planks"
     private const val BLACK_SANDSTONE_TEX = "novashowcase:block/black_sandstone"
-    private val STACK_COUNT_3 = IntProperty(Key.key("novashowcase", "count"), 1..3)
-
+    
     // =========================================================================
-    // PALM WOOD SET (Biomes O' Plenty textures — Real-First Backing States!)
+    // 1. COMPLETE MAPLE WOOD SET (Biomes O' Plenty — ALL 18 Block Types + 2 Boats in Items.kt)
     // =========================================================================
-
-    val PALM_PLANKS = NovaShowcase.block("palm_planks") {
+    
+    val STRIPPED_MAPLE_LOG = NovaShowcase.block("stripped_maple_log") {
+        behaviors(Pillar, BlockDrops)
+        tags(BlockTypeTags.LOGS, BlockTypeTags.LOGS_THAT_BURN)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(2.0f)
+        flammable(5, 5, ignitedByLava = true)
+        sounds(SoundGroup.WOOD)
+        stateBacked(BackingStateCategory.NOTE_BLOCK) {
+            createPillarModel(end = "block/stripped_maple_log_top", side = "block/stripped_maple_log")
+        }
+    }
+    
+    val MAPLE_LOG = NovaShowcase.block("maple_log") {
+        behaviors(Pillar, Strippable(STRIPPED_MAPLE_LOG), BlockDrops)
+        tags(BlockTypeTags.LOGS, BlockTypeTags.LOGS_THAT_BURN)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(2.0f)
+        flammable(5, 5, ignitedByLava = true)
+        sounds(SoundGroup.WOOD)
+        stateBacked(BackingStateCategory.NOTE_BLOCK) {
+            createPillarModel(end = "block/maple_log_top", side = "block/maple_log")
+        }
+    }
+    
+    val STRIPPED_MAPLE_WOOD = NovaShowcase.block("stripped_maple_wood") {
+        behaviors(Pillar, BlockDrops)
+        tags(BlockTypeTags.LOGS, BlockTypeTags.LOGS_THAT_BURN)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(2.0f)
+        flammable(5, 5, ignitedByLava = true)
+        sounds(SoundGroup.WOOD)
+        stateBacked(BackingStateCategory.NOTE_BLOCK) {
+            createPillarModel(end = "block/stripped_maple_log", side = "block/stripped_maple_log")
+        }
+    }
+    
+    val MAPLE_WOOD = NovaShowcase.block("maple_wood") {
+        behaviors(Pillar, Strippable(STRIPPED_MAPLE_WOOD), BlockDrops)
+        tags(BlockTypeTags.LOGS, BlockTypeTags.LOGS_THAT_BURN)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(2.0f)
+        flammable(5, 5, ignitedByLava = true)
+        sounds(SoundGroup.WOOD)
+        stateBacked(BackingStateCategory.NOTE_BLOCK) {
+            createPillarModel(end = "block/maple_log", side = "block/maple_log")
+        }
+    }
+    
+    val MAPLE_PLANKS = NovaShowcase.block("maple_planks") {
         behaviors(BlockDrops)
+        tags(BlockTypeTags.PLANKS)
         breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(3.0f)
         flammable(5, 20, ignitedByLava = true)
         sounds(SoundGroup.WOOD)
         stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            createCubeModel("block/palm_planks")
+            createCubeModel("block/maple_planks")
         }
     }
-
-    val STRIPPED_PALM_LOG = NovaShowcase.block("stripped_palm_log") {
-        behaviors(Pillar, BlockDrops)
-        tags(BlockTypeTags.LOGS)
-        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
-        explosionResistance(2.0f)
-        flammable(5, 5, ignitedByLava = true)
-        sounds(SoundGroup.WOOD)
-        stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            createPillarModel(end = "block/stripped_palm_log_top", side = "block/stripped_palm_log")
-        }
-    }
-
-    val PALM_LOG = NovaShowcase.block("palm_log") {
-        behaviors(Pillar, Strippable(STRIPPED_PALM_LOG), BlockDrops)
-        tags(BlockTypeTags.LOGS)
-        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
-        explosionResistance(2.0f)
-        flammable(5, 5, ignitedByLava = true)
-        sounds(SoundGroup.WOOD)
-        stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            createPillarModel(end = "block/palm_log_top", side = "block/palm_log")
-        }
-    }
-
-    // Real-first Stairs: claims real cut_copper_stairs (masked to waxed), zero entities!
-    val PALM_STAIRS = NovaShowcase.block("palm_stairs") {
+    
+    val MAPLE_STAIRS = NovaShowcase.block("maple_stairs") {
         behaviors(Stairs, BlockDrops)
+        tags(BlockTypeTags.WOODEN_STAIRS, BlockTypeTags.STAIRS)
         breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(3.0f)
         flammable(5, 20, ignitedByLava = true)
         sounds(SoundGroup.WOOD)
         shapedBacked(ShapedBackingPool.STAIRS) {
-            createStairsModel("block/palm_planks")
+            createStairsModel("block/maple_planks")
         }
     }
-
-    // Double slabs use real NOTE_BLOCK states; single slabs use shared petrified_oak_slab.
-    val PALM_SLAB = NovaShowcase.block("palm_slab") {
+    
+    val MAPLE_SLAB = NovaShowcase.block("maple_slab") {
         behaviors(Slab, BlockDrops)
+        tags(BlockTypeTags.WOODEN_SLABS, BlockTypeTags.SLABS)
         breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(3.0f)
         flammable(5, 20, ignitedByLava = true)
         sounds(SoundGroup.WOOD)
         shapedBacked(ShapedBackingPool.SLAB) {
-            createSlabModel("block/palm_planks")
+            createSlabModel("block/maple_planks")
         }
     }
-
-    // Uses configured fence gate backing block (default crimson_fence_gate[powered=false]).
-    val PALM_FENCE_GATE = NovaShowcase.block("palm_fence_gate") {
+    
+    val MAPLE_FENCE = NovaShowcase.block("maple_fence") {
+        behaviors(Fence, BlockDrops)
+        tags(BlockTypeTags.WOODEN_FENCES, BlockTypeTags.FENCES)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(3.0f)
+        flammable(5, 20, ignitedByLava = true)
+        sounds(SoundGroup.WOOD)
+        entityBacked(
+            stateSelector = Fence.collider(),
+            eraseSelectedVanillaModels = true
+        ) {
+            val builder = ModelBuilder(
+                Model(
+                    parent = ResourcePath(ResourceType.Model, "minecraft", "block/fence_post"),
+                    textures = mapOf("texture" to Model.Texture(MAPLE_PLANKS_TEX))
+                )
+            )
+            
+            fun addSide(rotY: Double) {
+                val side = ModelBuilder(
+                    Model(
+                        parent = ResourcePath(ResourceType.Model, "novashowcase", "block/fence_side"),
+                        textures = mapOf("texture" to Model.Texture(MAPLE_PLANKS_TEX))
+                    )
+                )
+                if (rotY != 0.0) side.rotateY(rotY, uvLock = true)
+                builder.add(side)
+            }
+            
+            if (getPropertyValueOrNull(NORTH) == true) addSide(0.0)
+            if (getPropertyValueOrNull(EAST) == true) addSide(270.0)
+            if (getPropertyValueOrNull(SOUTH) == true) addSide(180.0)
+            if (getPropertyValueOrNull(WEST) == true) addSide(90.0)
+            builder
+        }
+    }
+    
+    val MAPLE_FENCE_GATE = NovaShowcase.block("maple_fence_gate") {
         behaviors(FenceGate, BlockDrops)
+        tags(BlockTypeTags.FENCE_GATES)
         breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(3.0f)
         flammable(5, 20, ignitedByLava = true)
@@ -180,7 +258,7 @@ object Blocks {
             val model = ModelBuilder(
                 Model(
                     parent = ResourcePath(ResourceType.Model, "minecraft", parent),
-                    textures = mapOf("texture" to Model.Texture(PALM_PLANKS_TEX))
+                    textures = mapOf("texture" to Model.Texture(MAPLE_PLANKS_TEX))
                 )
             )
             val rotY = when (facing) {
@@ -194,10 +272,10 @@ object Blocks {
             model
         }
     }
-
-    // Real-first Door: claims real iron_door[powered=true], zero entities, zero flicker!
-    val PALM_DOOR = NovaShowcase.block("palm_door") {
+    
+    val MAPLE_DOOR = NovaShowcase.block("maple_door") {
         behaviors(Door, BlockDrops)
+        tags(BlockTypeTags.WOODEN_DOORS, BlockTypeTags.DOORS)
         breakable(hardness = 3.0, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(3.0f)
         sounds(SoundGroup.WOOD)
@@ -206,12 +284,12 @@ object Blocks {
             val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
             val hinge = getPropertyValueOrNull(DOOR_HINGE) ?: BukkitDoor.Hinge.LEFT
             val open = getPropertyValueOrNull(OPEN) == true
-
+            
             val halfKey = if (half == Bisected.Half.TOP) "top" else "bottom"
             val hingeKey = if (hinge == BukkitDoor.Hinge.RIGHT) "right" else "left"
             val openSuffix = if (open) "_open" else ""
             val parent = "block/door_${halfKey}_${hingeKey}${openSuffix}"
-
+            
             val baseMcY = when (facing) {
                 BlockFace.EAST -> 0
                 BlockFace.SOUTH -> 90
@@ -225,13 +303,13 @@ object Blocks {
                 else -> 270
             }
             val mcY = (baseMcY + openOffset) % 360
-
+            
             val model = ModelBuilder(
                 Model(
                     parent = ResourcePath(ResourceType.Model, "minecraft", parent),
                     textures = mapOf(
-                        "bottom" to Model.Texture("novashowcase:block/palm_door_bottom"),
-                        "top" to Model.Texture("novashowcase:block/palm_door_top")
+                        "bottom" to Model.Texture("novashowcase:block/maple_door_bottom"),
+                        "top" to Model.Texture("novashowcase:block/maple_door_top")
                     )
                 )
             )
@@ -239,10 +317,10 @@ object Blocks {
             model
         }
     }
-
-    // Uses impossible iron_trapdoor states (powered == !open), zero vanilla iron trapdoors affected!
-    val PALM_TRAPDOOR = NovaShowcase.block("palm_trapdoor") {
+    
+    val MAPLE_TRAPDOOR = NovaShowcase.block("maple_trapdoor") {
         behaviors(Trapdoor, BlockDrops)
+        tags(BlockTypeTags.WOODEN_TRAPDOORS, BlockTypeTags.TRAPDOORS)
         breakable(hardness = 3.0, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(3.0f)
         sounds(SoundGroup.WOOD)
@@ -258,7 +336,7 @@ object Blocks {
             val model = ModelBuilder(
                 Model(
                     parent = ResourcePath(ResourceType.Model, "minecraft", parent),
-                    textures = mapOf("texture" to Model.Texture("novashowcase:block/palm_trapdoor"))
+                    textures = mapOf("texture" to Model.Texture("novashowcase:block/maple_trapdoor"))
                 )
             )
             val rotY = when (facing) {
@@ -272,45 +350,31 @@ object Blocks {
             model
         }
     }
-
-    val PALM_FENCE = NovaShowcase.block("palm_fence") {
-        behaviors(Fence, BlockDrops)
-        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
-        explosionResistance(3.0f)
-        flammable(5, 20, ignitedByLava = true)
+    
+    val MAPLE_PRESSURE_PLATE = NovaShowcase.block("maple_pressure_plate") {
+        behaviors(PressurePlate, BlockDrops)
+        tags(BlockTypeTags.WOODEN_PRESSURE_PLATES, BlockTypeTags.PRESSURE_PLATES)
+        breakable(hardness = 0.5, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(0.5f)
         sounds(SoundGroup.WOOD)
         entityBacked(
-            stateSelector = Fence.collider(),
+            stateSelector = PressurePlate.collider(),
             eraseSelectedVanillaModels = true
         ) {
-            val builder = ModelBuilder(
+            val powered = getPropertyValueOrNull(POWERED) == true
+            val parent = if (powered) "block/pressure_plate_down" else "block/pressure_plate_up"
+            ModelBuilder(
                 Model(
-                    parent = ResourcePath(ResourceType.Model, "minecraft", "block/fence_post"),
-                    textures = mapOf("texture" to Model.Texture(PALM_PLANKS_TEX))
+                    parent = ResourcePath(ResourceType.Model, "minecraft", parent),
+                    textures = mapOf("texture" to Model.Texture(MAPLE_PLANKS_TEX))
                 )
             )
-
-            fun addSide(rotY: Double) {
-                val side = ModelBuilder(
-                    Model(
-                        parent = ResourcePath(ResourceType.Model, "novashowcase", "block/fence_side"),
-                        textures = mapOf("texture" to Model.Texture(PALM_PLANKS_TEX))
-                    )
-                )
-                if (rotY != 0.0) side.rotateY(rotY, uvLock = true)
-                builder.add(side)
-            }
-
-            if (getPropertyValueOrNull(NORTH) == true) addSide(0.0)
-            if (getPropertyValueOrNull(EAST) == true) addSide(270.0)
-            if (getPropertyValueOrNull(SOUTH) == true) addSide(180.0)
-            if (getPropertyValueOrNull(WEST) == true) addSide(90.0)
-            builder
         }
     }
-
-    val PALM_BUTTON = NovaShowcase.block("palm_button") {
+    
+    val MAPLE_BUTTON = NovaShowcase.block("maple_button") {
         behaviors(Button, BlockDrops)
+        tags(BlockTypeTags.WOODEN_BUTTONS, BlockTypeTags.BUTTONS)
         breakable(hardness = 0.5, toolCategories = setOf(VanillaToolCategories.AXE))
         explosionResistance(0.5f)
         sounds(SoundGroup.WOOD)
@@ -322,11 +386,11 @@ object Blocks {
             val facing = getPropertyValueOrNull(FACING_HORIZONTAL) ?: BlockFace.NORTH
             val powered = getPropertyValueOrNull(POWERED) == true
             val parent = if (powered) "block/button_pressed" else "block/button"
-
+            
             val model = ModelBuilder(
                 Model(
                     parent = ResourcePath(ResourceType.Model, "minecraft", parent),
-                    textures = mapOf("texture" to Model.Texture(PALM_PLANKS_TEX))
+                    textures = mapOf("texture" to Model.Texture(MAPLE_PLANKS_TEX))
                 )
             )
             val xRot = when (attachFace) {
@@ -347,119 +411,190 @@ object Blocks {
             model
         }
     }
-
-    val PALM_PRESSURE_PLATE = NovaShowcase.block("palm_pressure_plate") {
-        behaviors(PressurePlate, BlockDrops)
-        breakable(hardness = 0.5, toolCategories = setOf(VanillaToolCategories.AXE))
-        explosionResistance(0.5f)
+    
+    // First-class MC 26.3 Shelf: 3 visual item slots, redstone 3/6/9-slot hotbar swap, comparator 0..7!
+    val MAPLE_SHELF = NovaShowcase.tileEntity("maple_shelf", ::ShelfTileEntity) {
+        tickrate(0)
+        behaviors(Shelf, TileEntityInteractive, BlockDrops)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(3.0f)
+        flammable(5, 20, ignitedByLava = true)
         sounds(SoundGroup.WOOD)
-        entityBacked(
-            stateSelector = PressurePlate.collider(),
-            eraseSelectedVanillaModels = true
-        ) {
+        shapedBacked(ShapedBackingPool.SHELF) {
+            val facing = getPropertyValueOrNull(FACING_HORIZONTAL) ?: BlockFace.NORTH
             val powered = getPropertyValueOrNull(POWERED) == true
-            val parent = if (powered) "block/pressure_plate_down" else "block/pressure_plate_up"
-            ModelBuilder(
-                Model(
-                    parent = ResourcePath(ResourceType.Model, "minecraft", parent),
-                    textures = mapOf("texture" to Model.Texture(PALM_PLANKS_TEX))
-                )
-            )
+            val sideChain = getPropertyValueOrNull(SIDE_CHAIN_PART) ?: SideChainPart.UNCONNECTED
+            val frontModel = when {
+                !powered -> "novashowcase:block/maple_shelf_unpowered"
+                sideChain == SideChainPart.LEFT -> "novashowcase:block/maple_shelf_left"
+                sideChain == SideChainPart.CENTER -> "novashowcase:block/maple_shelf_center"
+                sideChain == SideChainPart.RIGHT -> "novashowcase:block/maple_shelf_right"
+                else -> "novashowcase:block/maple_shelf_unconnected"
+            }
+            val model = getModel("novashowcase:block/maple_shelf").add(getModel(frontModel))
+            val mcY = when (facing) {
+                BlockFace.NORTH -> 0
+                BlockFace.EAST -> 90
+                BlockFace.SOUTH -> 180
+                BlockFace.WEST -> 270
+                else -> 0
+            }
+            if (mcY != 0) model.rotateY(-mcY.toDouble(), uvLock = false)
+            model
         }
     }
-
-    // Real Leaves backing state (Nova native BackingStateCategory.LEAVES — zero entities!)
-    val PALM_LEAVES: xyz.xenondevs.nova.registry.RegistryEntry.Paper<org.bukkit.block.BlockType> =
-        NovaShowcase.block("palm_leaves") {
-            behaviors(Leaves.withLazyDrops(saplingProvider = { Items.PALM_SAPLING }, saplingChance = 0.08))
+    
+    // First-class 16-Angle Standing + Wall Sign: native Sign Editor GUI, front & back text, dye/glow/wax!
+    val MAPLE_SIGN = NovaShowcase.tileEntity("maple_sign", ::SignTileEntity) {
+        tickrate(0)
+        behaviors(Sign(rotation16 = true), TileEntityInteractive, BlockDrops)
+        breakable(hardness = 1.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(1.0f)
+        sounds(SoundGroup.WOOD)
+        entityBacked(
+            stateSelector = Sign.collider(),
+            eraseSelectedVanillaModels = true
+        ) {
+            val attachFace = getPropertyValueOrNull(ATTACH_FACE) ?: FaceAttachable.AttachedFace.FLOOR
+            val facing = getPropertyValueOrNull(FACING_ROTATION) ?: BlockFace.SOUTH
+            if (attachFace == FaceAttachable.AttachedFace.WALL) {
+                val model = getModel("novashowcase:block/maple_wall_sign")
+                val mcY = when (facing) {
+                    BlockFace.SOUTH -> 0
+                    BlockFace.WEST -> 90
+                    BlockFace.NORTH -> 180
+                    BlockFace.EAST -> 270
+                    else -> 0
+                }
+                if (mcY != 0) model.rotateY(-mcY.toDouble(), uvLock = false)
+                model
+            } else {
+                val rot16 = Sign.faceToRotation16(facing)
+                val model = getModel("novashowcase:block/maple_sign_rot_${rot16 % 4}")
+                val mcY = (rot16 / 4) * 90
+                if (mcY != 0) model.rotateY(-mcY.toDouble(), uvLock = false)
+                model
+            }
+        }
+    }
+    
+    // First-class 16-Angle Ceiling + Wall Hanging Sign with V-Chains, native Sign Editor GUI, front & back text!
+    val MAPLE_HANGING_SIGN = NovaShowcase.tileEntity("maple_hanging_sign", ::SignTileEntity) {
+        tickrate(0)
+        behaviors(HangingSign(rotation16 = true), TileEntityInteractive, BlockDrops)
+        breakable(hardness = 1.0, toolCategories = setOf(VanillaToolCategories.AXE))
+        explosionResistance(1.0f)
+        sounds(SoundGroup.HANGING_SIGN)
+        entityBacked(
+            stateSelector = HangingSign.collider(),
+            eraseSelectedVanillaModels = true
+        ) {
+            val attachFace = getPropertyValueOrNull(ATTACH_FACE) ?: FaceAttachable.AttachedFace.CEILING
+            val facing = getPropertyValueOrNull(FACING_ROTATION) ?: BlockFace.SOUTH
+            if (attachFace == FaceAttachable.AttachedFace.WALL) {
+                val model = getModel("novashowcase:block/maple_wall_hanging_sign")
+                val mcY = when (facing) {
+                    BlockFace.SOUTH -> 0
+                    BlockFace.WEST -> 90
+                    BlockFace.NORTH -> 180
+                    BlockFace.EAST -> 270
+                    else -> 0
+                }
+                if (mcY != 0) model.rotateY(-mcY.toDouble(), uvLock = false)
+                model
+            } else {
+                val attached = getPropertyValueOrNull(ATTACHED) == true
+                val rot16 = Sign.faceToRotation16(facing)
+                val prefix = if (attached) "maple_hanging_sign_attached_rot_" else "maple_hanging_sign_rot_"
+                val model = getModel("novashowcase:block/${prefix}${rot16 % 4}")
+                val mcY = (rot16 / 4) * 90
+                if (mcY != 0) model.rotateY(-mcY.toDouble(), uvLock = false)
+                model
+            }
+        }
+    }
+    
+    val MAPLE_LEAVES: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("maple_leaves") {
+            behaviors(Leaves.withLazyDrops(saplingProvider = { Items.MAPLE_SAPLING }, saplingChance = 0.05))
+            tags(BlockTypeTags.LEAVES)
             breakable(hardness = 0.2, toolCategories = setOf(VanillaToolCategories.HOE, VanillaToolCategories.SHEARS))
             explosionResistance(0.2f)
             flammable(30, 60, ignitedByLava = true)
             sounds(SoundGroup.GRASS)
             stateBacked(BackingStateCategory.LEAVES) {
-                createLeavesModel("block/palm_leaves")
+                createCubeModel("block/maple_leaves")
             }
         }
-
-    // Real Sapling backing state (stage=1 -> overflows to pitcher_crop[half=upper, age=4])
-    val PALM_SAPLING: xyz.xenondevs.nova.registry.RegistryEntry.Paper<org.bukkit.block.BlockType> =
-        NovaShowcase.block("palm_sapling") {
+    
+    val MAPLE_SAPLING: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("maple_sapling") {
             behaviors(
-                Sapling.ofCustomTree(eventTreeType = TreeType.JUNGLE) {
+                Sapling.ofCustomTree(eventTreeType = TreeType.TREE) {
                     val trunkHeight = random.nextInt(5, 8)
-                    for (y in 1..trunkHeight) {
+                    for (y in 1..trunkHeight + 1) {
                         if (!canReplace(0, y, 0)) return@ofCustomTree false
                     }
-                    val logData = PALM_LOG.get().createBlockData()
-                    val leafBase = (PALM_LEAVES.get().createBlockData() as NovaBlockState).clone().apply {
+                    val logData = MAPLE_LOG.get().createBlockData()
+                    val leafData = (MAPLE_LEAVES.get().createBlockData() as NovaBlockState).clone().apply {
                         this[PERSISTENT] = false
                         this[DISTANCE] = 1
                     }
-                    val leafOuter = leafBase.clone().apply { this[DISTANCE] = 2 }
+                    // Rounded autumn maple crown
                     for (y in 0 until trunkHeight) {
                         set(0, y, 0, logData, onlyIfReplaceable = (y > 0))
                     }
-                    set(0, trunkHeight, 0, leafBase)
-                    for (dx in -1..1) {
-                        for (dz in -1..1) {
-                            if (dx != 0 || dz != 0) {
-                                set(dx, trunkHeight, dz, leafBase)
+                    for (dy in -2..0) {
+                        val y = trunkHeight + dy
+                        val radius = if (dy == 0) 1 else 2
+                        for (dx in -radius..radius) {
+                            for (dz in -radius..radius) {
+                                if (dx == 0 && dz == 0 && dy < 0) continue
+                                if (kotlin.math.abs(dx) == radius && kotlin.math.abs(dz) == radius && (dy == 0 || random.nextBoolean()))
+                                    continue
+                                set(dx, y, dz, leafData)
                             }
                         }
                     }
-                    for ([dx, dz] in listOf(2 to 0, -2 to 0, 0 to 2, 0 to -2)) {
-                        set(dx, trunkHeight, dz, leafOuter)
-                        set(dx, trunkHeight - 1, dz, leafOuter)
+                    set(0, trunkHeight + 1, 0, leafData)
+                    for ([dx, dz] in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                        set(dx, trunkHeight + 1, dz, leafData)
                     }
                     true
                 },
                 BlockDrops
             )
+            tags(BlockTypeTags.SAPLINGS)
             breakable(hardness = 0.0)
             sounds(SoundGroup.GRASS)
             stateBacked(BackingStateCategory.SAPLING) {
-                createCrossModel("block/palm_sapling")
+                createCrossModel("block/maple_sapling")
             }
         }
-
-    // =========================================================================
-    // ORES, STONE, GRAVITY, CRYSTALS, PANES, LANTERN & SPREADING SOIL
-    // =========================================================================
-
-    val TOPAZ_ORE = NovaShowcase.block("topaz_ore") {
-        behaviors(BlockDrops, ExperienceDrops(3..7))
-        breakable(
-            hardness = 3.0,
-            toolCategories = setOf(VanillaToolCategories.PICKAXE),
-            toolTier = VanillaToolTiers.IRON,
-            requiresToolForDrops = true
-        )
-        explosionResistance(3.0f)
-        sounds(SoundGroup.STONE)
-        stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            createCubeModel("block/topaz_ore")
+    
+    // Stackable 1..4 ground leaf litter (authentic BOP leaf litter quadrants!)
+    val MAPLE_LEAF_LITTER = NovaShowcase.block("maple_leaf_litter") {
+        behaviors(Stackable(countPropertyProvider = { FLOWER_AMOUNT }), BlockDrops)
+        breakable(hardness = 0.0)
+        sounds(SoundGroup.GRASS)
+        stateBacked(BackingStateCategory.TRIPWIRE_ATTACHED) {
+            when ((getPropertyValueOrNull(FLOWER_AMOUNT) ?: 1).coerceIn(1, 4)) {
+                1 -> getModel("novashowcase:block/maple_leaf_litter_1")
+                2 -> getModel("novashowcase:block/maple_leaf_litter_2")
+                3 -> getModel("novashowcase:block/maple_leaf_litter_2").add(getModel("novashowcase:block/maple_leaf_litter_3"))
+                else -> getModel("novashowcase:block/maple_leaf_litter_4")
+            }
         }
     }
-
-    val DEEPSLATE_TOPAZ_ORE = NovaShowcase.block("deepslate_topaz_ore") {
-        behaviors(BlockDrops, ExperienceDrops(3..7))
-        breakable(
-            hardness = 4.5,
-            toolCategories = setOf(VanillaToolCategories.PICKAXE),
-            toolTier = VanillaToolTiers.IRON,
-            requiresToolForDrops = true
-        )
-        explosionResistance(3.0f)
-        sounds(SoundGroup.DEEPSLATE)
-        stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            createCubeModel("block/deepslate_topaz_ore")
-        }
-    }
-
+    
+    // =========================================================================
+    // 2. GEOLOGY, GRAVITY, WALLS, SPREADING SOIL, 4-STAGE CRYSTALS & WITHERED BONE BLOCK
+    // =========================================================================
+    
     val BLACK_SANDSTONE = NovaShowcase.block("black_sandstone") {
-        behaviors(BlockDrops, Bouncy(bounceStrength = 0.85, fallDamageMultiplier = 0.0))
-        breakable(hardness = 1.2, toolCategories = setOf(VanillaToolCategories.PICKAXE))
-        explosionResistance(1.2f)
+        behaviors(BlockDrops)
+        breakable(hardness = 0.8, toolCategories = setOf(VanillaToolCategories.PICKAXE), requiresToolForDrops = true)
+        explosionResistance(0.8f)
         sounds(SoundGroup.STONE)
         stateBacked(BackingStateCategory.NOTE_BLOCK) {
             ModelBuilder(
@@ -474,9 +609,10 @@ object Blocks {
             )
         }
     }
-
+    
     val BLACK_SAND = NovaShowcase.block("black_sand") {
         behaviors(Gravity(), LiquidSolidifiable(BLACK_SANDSTONE), BlockDrops)
+        tags(BlockTypeTags.SAND)
         breakable(hardness = 0.5, toolCategories = setOf(VanillaToolCategories.SHOVEL))
         explosionResistance(0.5f)
         sounds(SoundGroup.SAND)
@@ -484,23 +620,24 @@ object Blocks {
             createCubeModel("block/black_sand")
         }
     }
-
+    
     val BLACK_SANDSTONE_WALL = NovaShowcase.block("black_sandstone_wall") {
         behaviors(Wall, BlockDrops)
+        tags(BlockTypeTags.WALLS)
         breakable(
-            hardness = 1.5,
+            hardness = 0.8,
             toolCategories = setOf(VanillaToolCategories.PICKAXE),
             toolTier = VanillaToolTiers.WOOD,
             requiresToolForDrops = true
         )
-        explosionResistance(6.0f)
+        explosionResistance(0.8f)
         sounds(SoundGroup.STONE)
         entityBacked(
             stateSelector = Wall.collider(),
             eraseSelectedVanillaModels = true
         ) {
             val parts = ArrayList<ModelBuilder>()
-
+            
             if (getPropertyValueOrNull(UP) != false) {
                 parts += ModelBuilder(
                     Model(
@@ -509,7 +646,7 @@ object Blocks {
                     )
                 )
             }
-
+            
             fun addSide(height: BukkitWall.Height?, rotY: Double) {
                 val parent = when (height) {
                     BukkitWall.Height.LOW -> "block/template_wall_side"
@@ -525,12 +662,12 @@ object Blocks {
                 if (rotY != 0.0) part.rotateY(rotY, uvLock = true)
                 parts += part
             }
-
+            
             addSide(getPropertyValueOrNull(WALL_NORTH), 0.0)
             addSide(getPropertyValueOrNull(WALL_EAST), 270.0)
             addSide(getPropertyValueOrNull(WALL_SOUTH), 180.0)
             addSide(getPropertyValueOrNull(WALL_WEST), 90.0)
-
+            
             val first = parts.firstOrNull() ?: ModelBuilder(
                 Model(
                     parent = ResourcePath(ResourceType.Model, "minecraft", "block/template_wall_post"),
@@ -543,105 +680,8 @@ object Blocks {
             first
         }
     }
-
-    // Real-first 6-direction cluster: claims real lightning_rod[powered=false], zero entities!
-    val ROSE_QUARTZ_CLUSTER = NovaShowcase.block("rose_quartz_cluster") {
-        behaviors(DirectionalAttached(sixDirections = true), BlockDrops)
-        breakable(hardness = 1.5, toolCategories = setOf(VanillaToolCategories.PICKAXE))
-        lightEmission(7)
-        sounds(SoundGroup.AMETHYST_CLUSTER)
-        shapedBacked(ShapedBackingPool.DIRECTIONAL_ROD) {
-            val model = createCrossModel("block/rose_quartz_cluster")
-            when (getPropertyValueOrNull(FACING_CARTESIAN) ?: BlockFace.UP) {
-                BlockFace.DOWN -> model.rotateX(180.0, uvLock = false)
-                BlockFace.NORTH -> model.rotateX(90.0, uvLock = false)
-                BlockFace.SOUTH -> {
-                    model.rotateX(90.0, uvLock = false); model.rotateY(180.0, uvLock = false)
-                }
-
-                BlockFace.EAST -> {
-                    model.rotateX(90.0, uvLock = false); model.rotateY(270.0, uvLock = false)
-                }
-
-                BlockFace.WEST -> {
-                    model.rotateX(90.0, uvLock = false); model.rotateY(90.0, uvLock = false)
-                }
-
-                else -> Unit
-            }
-            model
-        }
-    }
-
-    // Budding crystal block that grows ROSE_QUARTZ_CLUSTER on all 6 faces
-    val ROSE_QUARTZ_BLOCK = NovaShowcase.block("rose_quartz_block") {
-        behaviors(Budding(stages = listOf(ROSE_QUARTZ_CLUSTER)), BlockDrops)
-        breakable(hardness = 1.5, toolCategories = setOf(VanillaToolCategories.PICKAXE))
-        explosionResistance(1.5f)
-        sounds(SoundGroup.AMETHYST)
-        stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            createCubeModel("block/rose_quartz_block")
-        }
-    }
-
-    // Real-first Pane: claims real copper_bars (masked to waxed), zero entities!
-    val REDWOOD_PANE = NovaShowcase.block("redwood_pane") {
-        behaviors(Pane, BlockDrops)
-        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.AXE))
-        explosionResistance(2.0f)
-        sounds(SoundGroup.WOOD)
-        shapedBacked(ShapedBackingPool.PANE) {
-            val tex = "novashowcase:block/redwood_planks"
-            val builder = ModelBuilder(
-                Model(
-                    parent = ResourcePath(ResourceType.Model, "minecraft", "block/template_glass_pane_post"),
-                    textures = mapOf("pane" to Model.Texture(tex), "edge" to Model.Texture(tex))
-                )
-            )
-
-            fun addSide(rotY: Double) {
-                val side = ModelBuilder(
-                    Model(
-                        parent = ResourcePath(ResourceType.Model, "minecraft", "block/template_glass_pane_side"),
-                        textures = mapOf("pane" to Model.Texture(tex), "edge" to Model.Texture(tex))
-                    )
-                )
-                if (rotY != 0.0) side.rotateY(rotY, uvLock = true)
-                builder.add(side)
-            }
-            if (getPropertyValueOrNull(NORTH) == true) addSide(0.0)
-            if (getPropertyValueOrNull(EAST) == true) addSide(270.0)
-            if (getPropertyValueOrNull(SOUTH) == true) addSide(180.0)
-            if (getPropertyValueOrNull(WEST) == true) addSide(90.0)
-            builder
-        }
-    }
-
-    // Real-first Lantern: claims real copper_lantern (masked to waxed), zero entities!
-    val GLOWING_LANTERN = NovaShowcase.block("glowing_lantern") {
-        behaviors(Lantern, BlockDrops)
-        breakable(hardness = 1.5, toolCategories = setOf(VanillaToolCategories.PICKAXE))
-        lightEmission(15)
-        sounds(SoundGroup.LANTERN)
-        shapedBacked(ShapedBackingPool.LANTERN) {
-            createCrossModel("block/blackstone_bulb")
-        }
-    }
-
-    // Redstone-activated glowing sphalerite lamp (real NOTE_BLOCK)
-    val SPHALERITE_LAMP = NovaShowcase.block("sphalerite_lamp") {
-        behaviors(RedstoneLamp, BlockDrops)
-        breakable(hardness = 3.0, toolCategories = setOf(VanillaToolCategories.PICKAXE))
-        lightEmission { if (getPropertyValueOrNull(LIT) == true) 15 else 0 }
-        sounds(SoundGroup.STONE)
-        stateBacked(BackingStateCategory.NOTE_BLOCK) {
-            val lit = getPropertyValueOrNull(LIT) == true
-            createCubeModel(if (lit) "block/potent_sphalerite" else "block/sphalerite")
-        }
-    }
-
-    // Spreading grass soil (real NOTE_BLOCK)
-    val ORIGIN_GRASS = NovaShowcase.block("origin_grass") {
+    
+    val ORIGIN_GRASS_BLOCK = NovaShowcase.block("origin_grass_block") {
         behaviors(SpreadingSoil(baseBlock = BlockTypeEntries.DIRT), BlockDrops)
         breakable(hardness = 0.6, toolCategories = setOf(VanillaToolCategories.SHOVEL))
         sounds(SoundGroup.GRASS)
@@ -658,14 +698,102 @@ object Blocks {
             )
         }
     }
-
+    
+    private fun roseQuartzCrystal(
+        name: String,
+        texture: String,
+        light: Int,
+        dropChunks: Boolean = false
+    ): RegistryEntry.Paper<BlockType> = NovaShowcase.block(name) {
+        val dropBehavior = if (dropChunks) {
+            object : BlockBehavior {
+                override fun getDrops(block: Block, state: NovaBlockState, ctx: Context<BlockBreak>): List<ItemStack> {
+                    val tool = ctx[BlockBreak.TOOL_ITEM_STACK]
+                    if (tool.containsEnchantment(Enchantment.SILK_TOUCH)) {
+                        return block.blockType.itemTypeOrNull?.createItemStack()?.let(::listOf) ?: emptyList()
+                    }
+                    val fortune = tool.getEnchantmentLevel(Enchantment.FORTUNE)
+                    val count = 4 + if (fortune > 0) Random.nextInt(fortune + 1) else 0
+                    return listOf(Items.ROSE_QUARTZ_CHUNK.get().createItemStack(count))
+                }
+            }
+        } else {
+            object : BlockBehavior {
+                override fun getDrops(block: Block, state: NovaBlockState, ctx: Context<BlockBreak>): List<ItemStack> {
+                    val tool = ctx[BlockBreak.TOOL_ITEM_STACK]
+                    return if (tool.containsEnchantment(Enchantment.SILK_TOUCH)) {
+                        block.blockType.itemTypeOrNull?.createItemStack()?.let(::listOf) ?: emptyList()
+                    } else {
+                        emptyList()
+                    }
+                }
+            }
+        }
+        behaviors(DirectionalAttached(sixDirections = true), dropBehavior)
+        breakable(hardness = 1.5, toolCategories = setOf(VanillaToolCategories.PICKAXE))
+        lightEmission(light)
+        sounds(SoundGroup.AMETHYST_CLUSTER)
+        shapedBacked(ShapedBackingPool.DIRECTIONAL_ROD) {
+            val model = createCrossModel(texture)
+            when (getPropertyValueOrNull(FACING_CARTESIAN) ?: BlockFace.UP) {
+                BlockFace.DOWN -> model.rotateX(180.0, uvLock = false)
+                BlockFace.NORTH -> model.rotateX(90.0, uvLock = false)
+                BlockFace.SOUTH -> {
+                    model.rotateX(90.0, uvLock = false)
+                    model.rotateY(180.0, uvLock = false)
+                }
+                BlockFace.EAST -> {
+                    model.rotateX(90.0, uvLock = false)
+                    model.rotateY(270.0, uvLock = false)
+                }
+                BlockFace.WEST -> {
+                    model.rotateX(90.0, uvLock = false)
+                    model.rotateY(90.0, uvLock = false)
+                }
+                else -> Unit
+            }
+            model
+        }
+    }
+    
+    val SMALL_ROSE_QUARTZ_BUD = roseQuartzCrystal("small_rose_quartz_bud", "block/small_rose_quartz_bud", light = 1)
+    val MEDIUM_ROSE_QUARTZ_BUD = roseQuartzCrystal("medium_rose_quartz_bud", "block/medium_rose_quartz_bud", light = 2)
+    val LARGE_ROSE_QUARTZ_BUD = roseQuartzCrystal("large_rose_quartz_bud", "block/large_rose_quartz_bud", light = 4)
+    val ROSE_QUARTZ_CLUSTER = roseQuartzCrystal("rose_quartz_cluster", "block/rose_quartz_cluster", light = 5, dropChunks = true)
+    
+    // Budding Rose Quartz Block: actively grows small -> medium -> large -> cluster on all 6 faces!
+    val ROSE_QUARTZ_BLOCK = NovaShowcase.block("rose_quartz_block") {
+        behaviors(
+            Budding(stages = listOf(SMALL_ROSE_QUARTZ_BUD, MEDIUM_ROSE_QUARTZ_BUD, LARGE_ROSE_QUARTZ_BUD, ROSE_QUARTZ_CLUSTER)),
+            BlockDrops
+        )
+        breakable(hardness = 1.5, toolCategories = setOf(VanillaToolCategories.PICKAXE), requiresToolForDrops = true)
+        explosionResistance(1.5f)
+        sounds(SoundGroup.AMETHYST)
+        stateBacked(BackingStateCategory.NOTE_BLOCK) {
+            createCubeModel("block/rose_quartz_block")
+        }
+    }
+    
+    // Withered Bone Block (from Withered Bone Meal mod)
+    val WITHERED_BONE_BLOCK = NovaShowcase.block("withered_bone_block") {
+        behaviors(Pillar, BlockDrops)
+        breakable(hardness = 2.0, toolCategories = setOf(VanillaToolCategories.PICKAXE), requiresToolForDrops = true)
+        explosionResistance(2.0f)
+        sounds(SoundGroup.BONE_BLOCK)
+        stateBacked(BackingStateCategory.NOTE_BLOCK) {
+            createPillarModel(end = "block/withered_bone_block_top", side = "block/withered_bone_block_side")
+        }
+    }
+    
     // =========================================================================
-    // ALL PLANT TYPES — SHARED PLANT SOLUTIONS & REAL-FIRST BACKING STATES
+    // 3. DIVERSE PLANT HITBOXES & MECHANICS (Biomes O' Plenty)
     // =========================================================================
-
-    // 1. Short Flowers (Bush) -> shared torchflower_crop[age=1] collider
+    
+    // Short flower -> shared torchflower_crop[age=1] collider
     val GLOWFLOWER = NovaShowcase.block("glowflower") {
         behaviors(Bush, BlockDrops)
+        tags(BlockTypeTags.FLOWERS)
         breakable(hardness = 0.0)
         lightEmission(8)
         sounds(SoundGroup.GRASS)
@@ -676,21 +804,58 @@ object Blocks {
             createCrossModel("block/glowflower")
         }
     }
-
-    val ORANGE_COSMOS = NovaShowcase.block("orange_cosmos") {
-        behaviors(Bush, BlockDrops)
+    
+    // Tall 2-block flower (bonemeal clones!) -> shared torchflower_crop[age=1]
+    val TALL_LAVENDER = NovaShowcase.block("tall_lavender") {
+        behaviors(DoublePlant(bonemealClone = true), BlockDrops)
+        tags(BlockTypeTags.FLOWERS)
         breakable(hardness = 0.0)
         sounds(SoundGroup.GRASS)
         entityBacked(
-            stateSelector = Bush.collider(),
+            stateSelector = DoublePlant.collider(),
             eraseSelectedVanillaModels = true
         ) {
-            createCrossModel("block/orange_cosmos")
+            val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
+            createCrossModel(if (half == Bisected.Half.TOP) "block/tall_lavender_top" else "block/tall_lavender_bottom")
         }
     }
-
-    // 2. Tall 2-Block Flowers (DoublePlant with bonemeal clone) -> shared torchflower_crop[age=1]
-    val BLUE_HYDRANGEA = NovaShowcase.block("blue_hydrangea") {
+    
+    // Desert Cactus -> real CACTUS / pitcher_crop top collider, contact damage
+    val TINY_CACTUS = NovaShowcase.block("tiny_cactus") {
+        behaviors(
+            NearLiquid(
+                onWater = false,
+                onLava = false,
+                allowIce = false,
+                stackable = true,
+                allowedSoilTags = setOf(BlockTags.SAND)
+            ),
+            VerticalCrop(maxHeight = 2, bonemealGrow = true, contactDamage = 1.0),
+            BlockDrops
+        )
+        breakable(hardness = 0.4)
+        sounds(SoundGroup.WOOL)
+        stateBacked(BackingStateCategory.CACTUS) {
+            createCrossModel("block/tiny_cactus")
+        }
+    }
+    
+    // Shoreline Vertical Crop (Sugar Cane style) -> real SUGAR_CANE / pitcher_crop top
+    val CATTAIL = NovaShowcase.block("cattail") {
+        behaviors(
+            NearLiquid(onWater = true, onLava = false, stackable = true),
+            VerticalCrop(maxHeight = 3, bonemealGrow = true),
+            BlockDrops
+        )
+        breakable(hardness = 0.0)
+        sounds(SoundGroup.GRASS)
+        stateBacked(BackingStateCategory.SUGAR_CANE) {
+            createCrossModel("block/cattail_top")
+        }
+    }
+    
+    // Tall 2-block Shoreline Reed -> shared torchflower_crop[age=1]
+    val REED = NovaShowcase.block("reed") {
         behaviors(DoublePlant(bonemealClone = true), BlockDrops)
         breakable(hardness = 0.0)
         sounds(SoundGroup.GRASS)
@@ -699,41 +864,139 @@ object Blocks {
             eraseSelectedVanillaModels = true
         ) {
             val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
-            createCrossModel(if (half == Bisected.Half.TOP) "block/blue_hydrangea_top" else "block/blue_hydrangea_bottom")
+            createCrossModel(if (half == Bisected.Half.TOP) "block/reed_top" else "block/reed_bottom")
         }
     }
-
-    val ICY_IRIS = NovaShowcase.block("icy_iris") {
-        behaviors(DoublePlant(bonemealClone = true), BlockDrops)
+    
+    // Underwater Plants -> real KELP backing states (zero entities!)
+    val TALL_WATERGRASS = NovaShowcase.block("tall_watergrass") {
+        behaviors(DoubleWaterPlant, BlockDrops)
         breakable(hardness = 0.0)
-        lightEmission(7)
-        sounds(SoundGroup.GRASS)
+        sounds(SoundGroup.WET_GRASS)
+        stateBacked(BackingStateCategory.KELP) {
+            val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
+            createCrossModel(if (half == Bisected.Half.TOP) "block/watergrass_top" else "block/watergrass_bottom")
+        }
+    }
+    
+    val WATERGRASS = NovaShowcase.block("watergrass") {
+        behaviors(WaterPlant(bonemealGrowInto = TALL_WATERGRASS), BlockDrops)
+        breakable(hardness = 0.0)
+        sounds(SoundGroup.WET_GRASS)
+        stateBacked(BackingStateCategory.KELP) {
+            createCrossModel("block/watergrass_bottom")
+        }
+    }
+    
+    // Floating 3D Waterlily (authentic BOP 3D waterlily model!)
+    val WATERLILY = NovaShowcase.block("waterlily") {
+        behaviors(FloatingPlant(onWater = true, onLava = false), BlockDrops)
+        breakable(hardness = 0.0)
+        sounds(SoundGroup.LILY_PAD)
         entityBacked(
-            stateSelector = DoublePlant.collider(),
+            stateSelector = FloatingPlant.collider(),
             eraseSelectedVanillaModels = true
         ) {
-            val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
-            createCrossModel(if (half == Bisected.Half.TOP) "block/icy_iris_top" else "block/icy_iris_bottom")
+            getModel("novashowcase:block/waterlily")
         }
     }
-
-    // 3. Growable Crop (Flora Pineapple) -> TRIPWIRE_ATTACHED (young) + TRIPWIRE_UNATTACHED (grown), zero entities!
-    val PINEAPPLE_CROP = NovaShowcase.block("pineapple_crop") {
-        behaviors(Crop(agePropertyProvider = { AGE_4 }, bonemealGrowthRange = 1..2))
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.CROP)
-        stateBacked(categorySelector = Crop.backingCategories(ageProperty = { AGE_4 })) {
-            val stage = ((getPropertyValueOrNull(AGE_4) ?: 0) + 1).coerceIn(1, 5)
-            if (stage <= 3) {
-                createCrossModel("block/pineapple_plant_stage$stage")
-            } else {
-                getModel("novashowcase:block/pineapple_plant_stage$stage")
+    
+    // Downward-Growing Hanging Moss (Head + Body) -> real WEEPING_VINES backing states (zero entities!)
+    val SPANISH_MOSS: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("spanish_moss") {
+            behaviors(
+                GrowingPlantHead(
+                    bodyBlockProvider = { SPANISH_MOSS_PLANT },
+                    direction = BlockFace.DOWN,
+                    underwaterOnly = false,
+                    climbable = true,
+                    maxHeight = 12,
+                    bonemealMode = GrowingPlantHead.BonemealMode.GROW_STEM
+                ),
+                BlockDrops
+            )
+            breakable(hardness = 0.0)
+            sounds(SoundGroup.HANGING_ROOTS)
+            stateBacked(BackingStateCategory.WEEPING_VINES) {
+                createCrossModel("block/spanish_moss")
             }
         }
+    
+    val SPANISH_MOSS_PLANT = NovaShowcase.block("spanish_moss_plant") {
+        behaviors(
+            GrowingPlantBody(
+                headBlockProvider = { SPANISH_MOSS },
+                direction = BlockFace.DOWN,
+                underwaterOnly = false,
+                climbable = true,
+                bonemealMode = GrowingPlantHead.BonemealMode.GROW_STEM
+            ),
+            object : BlockBehavior {
+                override fun getDrops(block: Block, state: NovaBlockState, ctx: Context<BlockBreak>): List<ItemStack> =
+                    listOf(Items.SPANISH_MOSS.get().createItemStack())
+            }
+        )
+        breakable(hardness = 0.0)
+        sounds(SoundGroup.HANGING_ROOTS)
+        stateBacked(BackingStateCategory.WEEPING_VINES) {
+            createCrossModel("block/spanish_moss_plant")
+        }
     }
-
-    // 4. Re-harvestable Berry Bush (Flora Strawberry) -> TRIPWIRE_ATTACHED (stage 0) + TRIPWIRE_UNATTACHED (stages 1..3), zero entities!
-    val STRAWBERRY_BUSH: xyz.xenondevs.nova.registry.RegistryEntry.Paper<org.bukkit.block.BlockType> =
+    
+    // 6-Face Multiface Block (authentic BOP 3D barnacles model rotated to every active face!)
+    val BARNACLES = NovaShowcase.block("barnacles") {
+        behaviors(
+            Multiface(allowVerticalFaces = true, climbable = false, waterloggable = true, bonemealSpread = true),
+            BlockDrops
+        )
+        breakable(hardness = 0.2)
+        sounds(SoundGroup.GLOW_LICHEN)
+        entityBacked(
+            stateSelector = Multiface.collider(),
+            eraseSelectedVanillaModels = true
+        ) {
+            val parts = ArrayList<ModelBuilder>()
+            if (getPropertyValueOrNull(NORTH) == true) parts += getModel("novashowcase:block/barnacles")
+            if (getPropertyValueOrNull(EAST) == true) parts += getModel("novashowcase:block/barnacles").rotateY(-90.0, uvLock = false)
+            if (getPropertyValueOrNull(SOUTH) == true) parts += getModel("novashowcase:block/barnacles").rotateY(180.0, uvLock = false)
+            if (getPropertyValueOrNull(WEST) == true) parts += getModel("novashowcase:block/barnacles").rotateY(90.0, uvLock = false)
+            if (getPropertyValueOrNull(UP) == true) parts += getModel("novashowcase:block/barnacles").rotateX(-90.0, uvLock = false)
+            if (getPropertyValueOrNull(DOWN) == true) parts += getModel("novashowcase:block/barnacles").rotateX(90.0, uvLock = false)
+            
+            val first = parts.firstOrNull() ?: getModel("novashowcase:block/barnacles")
+            for (i in 1..<parts.size) {
+                first.add(parts[i])
+            }
+            first
+        }
+    }
+    
+    // =========================================================================
+    // 4. GROWABLE CROPS & ACTIVE FRUIT-BEARING PLANTS (Flora & Brazilian Delight)
+    //    Young stages -> TRIPWIRE_ATTACHED, grown stages -> TRIPWIRE_UNATTACHED (zero entities!)
+    // =========================================================================
+    
+    private fun cropDropsBehavior(
+        ageProp: () -> IntProperty,
+        maxAge: Int,
+        seedProvider: () -> RegistryEntry.Paper<ItemType>,
+        produceProvider: () -> RegistryEntry.Paper<ItemType>,
+        matureProduceCount: IntRange
+    ): BlockBehavior = object : BlockBehavior {
+        override fun getDrops(block: Block, state: NovaBlockState, ctx: Context<BlockBreak>): List<ItemStack> {
+            val age = state[ageProp()] ?: 0
+            val drops = ArrayList<ItemStack>()
+            drops += seedProvider().get().createItemStack(1)
+            if (age >= maxAge) {
+                val count = Random.nextInt(matureProduceCount.first, matureProduceCount.last + 1)
+                drops += produceProvider().get().createItemStack(count)
+            }
+            return drops
+        }
+    }
+    
+    // Flora Strawberry Bush: active re-harvestable berry bush (slows/pricks movers, right-click harvests!)
+    val STRAWBERRY_BUSH: RegistryEntry.Paper<BlockType> =
         NovaShowcase.block("strawberry_bush") {
             behaviors(
                 BerryBush(
@@ -744,6 +1007,17 @@ object Blocks {
                 ) { _, state ->
                     val count = if ((state[AGE_3] ?: 0) >= 3) 3 else 1
                     listOf(Items.STRAWBERRY.get().createItemStack(count))
+                },
+                object : BlockBehavior {
+                    override fun getDrops(block: Block, state: NovaBlockState, ctx: Context<BlockBreak>): List<ItemStack> {
+                        val age = state[AGE_3] ?: 0
+                        val count = when {
+                            age >= 3 -> 3
+                            age == 2 -> 2
+                            else -> 1
+                        }
+                        return listOf(Items.STRAWBERRY.get().createItemStack(count))
+                    }
                 }
             )
             breakable(hardness = 0.0)
@@ -753,205 +1027,120 @@ object Blocks {
                 createCrossModel("block/strawberry_bush_stage$age")
             }
         }
-
-    // 5. Simple Underwater Plants (WaterPlant & DoubleWaterPlant) -> real KELP (age=1..25 masked to age=0), zero entities!
-    val TALL_WATERGRASS = NovaShowcase.block("tall_watergrass") {
-        behaviors(DoubleWaterPlant, BlockDrops)
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.WET_GRASS)
-        stateBacked(BackingStateCategory.KELP) {
-            val half = getPropertyValueOrNull(DOUBLE_BLOCK_HALF) ?: Bisected.Half.BOTTOM
-            createCrossModel(if (half == Bisected.Half.TOP) "block/watergrass_top" else "block/watergrass_bottom")
-        }
-    }
-
-    val WATERGRASS = NovaShowcase.block("watergrass") {
-        behaviors(WaterPlant(bonemealGrowInto = TALL_WATERGRASS), BlockDrops)
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.WET_GRASS)
-        stateBacked(BackingStateCategory.KELP) {
-            createCrossModel("block/watergrass_bottom")
-        }
-    }
-
-    // 6. Floating Plants (Water Surface & Lava Surface)
-    val WATERLILY = NovaShowcase.block("waterlily") {
-        behaviors(FloatingPlant(onWater = true, onLava = false), BlockDrops)
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.LILY_PAD)
-        entityBacked(
-            stateSelector = FloatingPlant.collider(),
-            eraseSelectedVanillaModels = true
-        ) {
-            createCrossModel("block/waterlily_outer")
-        }
-    }
-
-    val BURNING_LOTUS = NovaShowcase.block("burning_lotus") {
-        behaviors(FloatingPlant(onWater = false, onLava = true, allowIce = false), BlockDrops)
-        breakable(hardness = 0.0)
-        lightEmission(10)
-        sounds(SoundGroup.NETHER_SPROUTS)
-        entityBacked(
-            stateSelector = FloatingPlant.collider(),
-            eraseSelectedVanillaModels = true
-        ) {
-            createCrossModel("block/burning_blossom")
-        }
-    }
-
-    // 7. Near-Liquid Sugar Cane & Cactus Vertical Crops -> real SUGAR_CANE / CACTUS (overflow to pitcher_crop top)
-    val CATTAIL_REED = NovaShowcase.block("cattail_reed") {
-        behaviors(
-            NearLiquid(onWater = true, onLava = false, stackable = true),
-            VerticalCrop(maxHeight = 4, bonemealGrow = true),
-            BlockDrops
-        )
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.GRASS)
-        stateBacked(BackingStateCategory.SUGAR_CANE) {
-            createCrossModel("block/cattail_top")
-        }
-    }
-
-    val TINY_DESERT_CACTUS = NovaShowcase.block("tiny_desert_cactus") {
-        behaviors(
-            NearLiquid(
-                onWater = false,
-                onLava = true,
-                allowIce = false,
-                stackable = true,
-                allowedSoilTags = setOf(BlockTags.SAND, BlockTags.BASE_STONE_NETHER, BlockTags.SUBSTRATE_OVERWORLD)
-            ),
-            VerticalCrop(maxHeight = 3, bonemealGrow = true, contactDamage = 1.0),
-            BlockDrops
-        )
-        breakable(hardness = 0.4)
-        sounds(SoundGroup.WOOL)
-        stateBacked(BackingStateCategory.CACTUS) {
-            createCrossModel("block/tiny_cactus")
-        }
-    }
-
-    // 8. Underwater Growing Kelp (Head + Body) -> real KELP[age=1..25], zero entities!
-    val SEA_OATS_KELP: xyz.xenondevs.nova.registry.RegistryEntry.Paper<org.bukkit.block.BlockType> =
-        NovaShowcase.block("sea_oats_kelp") {
+    
+    // Flora Pineapple Crop: 5-stage farmland crop with 3D fruit models on ripe stages 4..5!
+    val PINEAPPLE_CROP: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("pineapple_crop") {
             behaviors(
-                GrowingPlantHead(
-                    bodyBlockProvider = { SEA_OATS_KELP_PLANT },
-                    direction = BlockFace.UP,
-                    underwaterOnly = true,
-                    maxHeight = 12,
-                    bonemealMode = GrowingPlantHead.BonemealMode.GROW_STEM
-                ),
-                BlockDrops
+                Crop(agePropertyProvider = { AGE_4 }, bonemealGrowthRange = 1..2),
+                cropDropsBehavior(
+                    ageProp = { AGE_4 },
+                    maxAge = 4,
+                    seedProvider = { Items.PINEAPPLE },
+                    produceProvider = { Items.PINEAPPLE },
+                    matureProduceCount = 1..2
+                )
             )
             breakable(hardness = 0.0)
-            sounds(SoundGroup.WET_GRASS)
-            stateBacked(BackingStateCategory.KELP) {
-                createCrossModel("block/sea_oats_top")
+            sounds(SoundGroup.CROP)
+            stateBacked(categorySelector = Crop.backingCategories(ageProperty = { AGE_4 })) {
+                val stage = ((getPropertyValueOrNull(AGE_4) ?: 0) + 1).coerceIn(1, 5)
+                if (stage <= 3) {
+                    createCrossModel("block/pineapple_plant_stage$stage")
+                } else {
+                    getModel("novashowcase:block/pineapple_plant_stage$stage")
+                }
             }
         }
-
-    val SEA_OATS_KELP_PLANT = NovaShowcase.block("sea_oats_kelp_plant") {
-        behaviors(
-            GrowingPlantBody(
-                headBlockProvider = { SEA_OATS_KELP },
-                direction = BlockFace.UP,
-                underwaterOnly = true,
-                bonemealMode = GrowingPlantHead.BonemealMode.GROW_STEM
-            ),
-            BlockDrops
-        )
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.WET_GRASS)
-        stateBacked(BackingStateCategory.KELP) {
-            createCrossModel("block/sea_oats_bottom")
-        }
-    }
-
-    // 9. Hanging Glow Vine (Biomes O' Plenty Lumaloop) -> real CAVE_VINES[age=1..24], zero entities!
-    val LUMALOOP_VINE: xyz.xenondevs.nova.registry.RegistryEntry.Paper<org.bukkit.block.BlockType> =
-        NovaShowcase.block("lumaloop_vine") {
+    
+    // Flora Green Grapes: 6-stage active fruit-bearing vine (right-click ripe stage 5 harvests grapes & resets to stage 2!)
+    val GREEN_GRAPES_CROP: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("green_grapes_crop") {
             behaviors(
-                GrowingPlantHead(
-                    bodyBlockProvider = { LUMALOOP_VINE_PLANT },
-                    direction = BlockFace.DOWN,
-                    underwaterOnly = false,
-                    climbable = true,
-                    hasBerries = true,
-                    harvestBerries = { _, _ -> listOf(Items.STRAWBERRY.get().createItemStack()) }
+                Crop(
+                    agePropertyProvider = { AGE_5 },
+                    bonemealGrowthRange = 1..2,
+                    replantAge = 2,
+                    harvestOnRightClick = { _, _ ->
+                        listOf(Items.GREEN_GRAPES.get().createItemStack(Random.nextInt(2, 4)))
+                    }
                 ),
-                BlockDrops
+                cropDropsBehavior(
+                    ageProp = { AGE_5 },
+                    maxAge = 5,
+                    seedProvider = { Items.GREEN_GRAPES_SEED },
+                    produceProvider = { Items.GREEN_GRAPES },
+                    matureProduceCount = 2..3
+                )
             )
             breakable(hardness = 0.0)
-            lightEmission { if (getPropertyValueOrNull(BERRIES) == true) 14 else 0 }
-            sounds(SoundGroup.CAVE_VINES)
-            stateBacked(BackingStateCategory.CAVE_VINES) {
-                createCrossModel(if (getPropertyValueOrNull(BERRIES) == true) "block/lumaloop_lit" else "block/lumaloop")
+            sounds(SoundGroup.CROP)
+            stateBacked(categorySelector = Crop.backingCategories(ageProperty = { AGE_5 })) {
+                val stage = ((getPropertyValueOrNull(AGE_5) ?: 0) + 1).coerceIn(1, 6)
+                createCrossModel("block/green_grapes_stage$stage")
             }
         }
-
-    val LUMALOOP_VINE_PLANT = NovaShowcase.block("lumaloop_vine_plant") {
-        behaviors(
-            GrowingPlantBody(
-                headBlockProvider = { LUMALOOP_VINE },
-                direction = BlockFace.DOWN,
-                underwaterOnly = false,
-                climbable = true,
-                hasBerries = true,
-                harvestBerries = { _, _ -> listOf(Items.STRAWBERRY.get().createItemStack()) }
-            ),
-            BlockDrops
-        )
-        breakable(hardness = 0.0)
-        lightEmission { if (getPropertyValueOrNull(BERRIES) == true) 14 else 0 }
-        sounds(SoundGroup.CAVE_VINES)
-        stateBacked(BackingStateCategory.CAVE_VINES) {
-            createCrossModel(if (getPropertyValueOrNull(BERRIES) == true) "block/lumaloop_plant_lit" else "block/lumaloop_plant")
+    
+    // Brazilian Delight Coffee Crop: 8-stage active fruit-bearing coffee bush (right-click stage 7 harvests coffee berries!)
+    val COFFEE_CROP: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("coffee_crop") {
+            behaviors(
+                Crop(
+                    agePropertyProvider = { AGE_7 },
+                    bonemealGrowthRange = 1..3,
+                    replantAge = 4,
+                    harvestOnRightClick = { _, _ ->
+                        listOf(Items.COFFEE_BERRIES.get().createItemStack(Random.nextInt(2, 4)))
+                    }
+                ),
+                cropDropsBehavior(
+                    ageProp = { AGE_7 },
+                    maxAge = 7,
+                    seedProvider = { Items.COFFEE_SEEDS },
+                    produceProvider = { Items.COFFEE_BERRIES },
+                    matureProduceCount = 2..4
+                )
+            )
+            breakable(hardness = 0.0)
+            sounds(SoundGroup.CROP)
+            stateBacked(categorySelector = Crop.backingCategories(ageProperty = { AGE_7 })) {
+                val stage = (getPropertyValueOrNull(AGE_7) ?: 0).coerceIn(0, 7)
+                createCrossModel("block/coffee_crop_stage$stage")
+            }
         }
-    }
-
-    // 10. Ceiling-Hanging Stackable Moss (Biomes O' Plenty Spanish Moss) -> real WEEPING_VINES[age=1..25], zero entities!
-    val SPANISH_MOSS = NovaShowcase.block("spanish_moss") {
-        behaviors(Hanging(stackable = true, maxStackHeight = 3), BlockDrops)
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.HANGING_ROOTS)
-        stateBacked(BackingStateCategory.WEEPING_VINES) {
-            createCrossModel("block/spanish_moss")
+    
+    // Brazilian Delight Guarana Crop: 8-stage active fruit-bearing guarana plant (right-click stage 7 harvests guarana fruit!)
+    val GUARANA_CROP: RegistryEntry.Paper<BlockType> =
+        NovaShowcase.block("guarana_crop") {
+            behaviors(
+                Crop(
+                    agePropertyProvider = { AGE_7 },
+                    bonemealGrowthRange = 1..3,
+                    replantAge = 4,
+                    harvestOnRightClick = { _, _ ->
+                        listOf(Items.GUARANA_FRUIT.get().createItemStack(Random.nextInt(2, 4)))
+                    }
+                ),
+                cropDropsBehavior(
+                    ageProp = { AGE_7 },
+                    maxAge = 7,
+                    seedProvider = { Items.GUARANA_SEEDS },
+                    produceProvider = { Items.GUARANA_FRUIT },
+                    matureProduceCount = 2..4
+                )
+            )
+            breakable(hardness = 0.0)
+            sounds(SoundGroup.CROP)
+            stateBacked(categorySelector = Crop.backingCategories(ageProperty = { AGE_7 })) {
+                val stage = (getPropertyValueOrNull(AGE_7) ?: 0).coerceIn(0, 7)
+                createCrossModel("block/guarana_crop_stage$stage")
+            }
         }
-    }
-
-    // 11. Multi-Face Spreading Plant (Biomes O' Plenty Barnacles)
-    val BARNACLES = NovaShowcase.block("barnacles") {
-        behaviors(
-            Multiface(allowVerticalFaces = true, climbable = true, waterloggable = true, bonemealSpread = true),
-            BlockDrops
-        )
-        breakable(hardness = 0.2)
-        sounds(SoundGroup.GLOW_LICHEN)
-        entityBacked(
-            stateSelector = Multiface.collider(),
-            eraseSelectedVanillaModels = true
-        ) {
-            createCrossModel("block/barnacles")
-        }
-    }
-
-    // 12. Stackable Ground Clover Patch (Biomes O' Plenty Clover) -> real TRIPWIRE_ATTACHED, zero entities!
-    val CLOVER_PATCH = NovaShowcase.block("clover_patch") {
-        behaviors(Stackable(countPropertyProvider = { STACK_COUNT_3 }), BlockDrops)
-        breakable(hardness = 0.0)
-        sounds(SoundGroup.GRASS)
-        stateBacked(BackingStateCategory.TRIPWIRE_ATTACHED) {
-            createCrossModel("block/clover")
-        }
-    }
-
+    
     // =========================================================================
-    // REAL MINEABLE BLOCK-BASED SEATING (No chair/sofa in mod packs -> fallback 3D models)
+    // 5. REAL BLOCK-BASED SEATING FURNITURE (Sittable & Modular Sofa)
     // =========================================================================
-
+    
     val WOODEN_CHAIR = NovaShowcase.block("wooden_chair") {
         stateProperties(FACING_HORIZONTAL)
         behaviors(Sittable(seatHeight = 0.5), BlockDrops)
@@ -974,7 +1163,7 @@ object Blocks {
             model
         }
     }
-
+    
     val COZY_SOFA = NovaShowcase.block("cozy_sofa") {
         behaviors(Sofa, Sittable(seatHeight = 0.55), BlockDrops)
         breakable(hardness = 1.5, toolCategories = setOf(VanillaToolCategories.AXE))
@@ -1001,5 +1190,5 @@ object Blocks {
             model
         }
     }
-
+    
 }

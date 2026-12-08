@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:maple_trapdoor",
+    "amount":  2,
+    "category":  "redstone",
+    "shape":  [
+                  "###",
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_planks"
+                    }
+}

@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:emerald_helmet",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "EEE",
+                  "E E"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald"
+                    }
+}

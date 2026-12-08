@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:echo_rod",
+    "amount":  1,
+    "category":  "equipment",
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:echo_shard",
+                            "amount":  4
+                        },
+                        {
+                            "item":  "minecraft:fishing_rod",
+                            "amount":  1
+                        }
+                    ]
+}

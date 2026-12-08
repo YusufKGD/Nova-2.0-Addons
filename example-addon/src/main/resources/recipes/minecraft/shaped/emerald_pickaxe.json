@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:emerald_pickaxe",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "EEE",
+                  " S ",
+                  " S "
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald",
+                        "S":  "minecraft:stick"
+                    }
+}

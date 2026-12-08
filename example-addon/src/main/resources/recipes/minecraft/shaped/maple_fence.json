@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:maple_fence",
+    "amount":  3,
+    "category":  "misc",
+    "shape":  [
+                  "#/#",
+                  "#/#"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_planks",
+                        "/":  "minecraft:stick"
+                    }
+}

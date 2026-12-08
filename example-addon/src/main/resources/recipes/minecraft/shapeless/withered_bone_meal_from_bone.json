@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:withered_bone_meal",
+    "amount":  3,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:withered_bone",
+                            "amount":  1
+                        }
+                    ]
+}

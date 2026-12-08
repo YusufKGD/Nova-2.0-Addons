@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:guarana_seeds",
+    "amount":  1,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:guarana_fruit",
+                            "amount":  1
+                        }
+                    ]
+}

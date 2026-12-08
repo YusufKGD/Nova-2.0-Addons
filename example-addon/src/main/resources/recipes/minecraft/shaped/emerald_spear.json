@@ -1,0 +1,14 @@
+{
+    "result":  "novashowcase:emerald_spear",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " EE",
+                  " SE",
+                  "S  "
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald",
+                        "S":  "minecraft:stick"
+                    }
+}

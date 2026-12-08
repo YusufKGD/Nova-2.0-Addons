@@ -1,0 +1,6 @@
+{
+    "template":  "minecraft:netherite_upgrade_smithing_template",
+    "base":  "minecraft:trident",
+    "addition":  "minecraft:lightning_rod",
+    "result":  "novashowcase:stormseeker"
+}

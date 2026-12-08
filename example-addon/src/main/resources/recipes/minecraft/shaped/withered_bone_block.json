@@ -1,0 +1,13 @@
+{
+    "result":  "novashowcase:withered_bone_block",
+    "amount":  1,
+    "category":  "building",
+    "shape":  [
+                  "###",
+                  "###",
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:withered_bone_meal"
+                    }
+}

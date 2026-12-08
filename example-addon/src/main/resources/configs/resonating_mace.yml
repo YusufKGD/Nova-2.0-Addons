@@ -1,0 +1,8 @@
+attack_damage: 7.0
+attack_speed: 0.6
+max_durability: 500
+smash_fall_threshold: 1.5
+heavy_smash_threshold: 5.0
+first_stage_damage_per_block: 4.5
+knockback_radius: 4.0
+knockback_power: 0.8

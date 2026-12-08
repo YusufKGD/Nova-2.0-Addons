@@ -1,0 +1,16 @@
+{
+    "result":  "novashowcase:sky_thruster",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " R ",
+                  "EBE",
+                  " P "
+              ],
+    "ingredients":  {
+                        "R":  "minecraft:firework_rocket",
+                        "E":  "minecraft:emerald",
+                        "B":  "minecraft:breeze_rod",
+                        "P":  "minecraft:blaze_powder"
+                    }
+}

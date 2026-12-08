@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_right",
+  "textures": {
+    "all": "novashowcase:block/maple_shelf",
+    "particle": "novashowcase:block/stripped_maple_log"
+  }
+}

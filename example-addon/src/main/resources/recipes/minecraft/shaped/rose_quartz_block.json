@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:rose_quartz_block",
+    "amount":  1,
+    "category":  "building",
+    "shape":  [
+                  "##",
+                  "##"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:rose_quartz_chunk"
+                    }
+}

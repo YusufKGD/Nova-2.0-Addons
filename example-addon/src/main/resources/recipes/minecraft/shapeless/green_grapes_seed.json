@@ -1,0 +1,11 @@
+{
+    "result":  "novashowcase:green_grapes_seed",
+    "amount":  1,
+    "category":  "misc",
+    "ingredients":  [
+                        {
+                            "item":  "novashowcase:green_grapes",
+                            "amount":  1
+                        }
+                    ]
+}

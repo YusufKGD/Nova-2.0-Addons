@@ -1,0 +1,16 @@
+{
+    "result":  "novashowcase:ender_bundle",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "a a",
+                  "bcb",
+                  "ddd"
+              ],
+    "ingredients":  {
+                        "a":  "minecraft:ender_pearl",
+                        "b":  "minecraft:string",
+                        "c":  "minecraft:ender_chest",
+                        "d":  "minecraft:popped_chorus_fruit"
+                    }
+}

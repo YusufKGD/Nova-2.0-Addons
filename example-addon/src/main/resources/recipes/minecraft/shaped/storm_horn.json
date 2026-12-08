@@ -1,0 +1,15 @@
+{
+    "result":  "novashowcase:storm_horn",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  " L ",
+                  "EGE",
+                  " E "
+              ],
+    "ingredients":  {
+                        "L":  "minecraft:lightning_rod",
+                        "E":  "minecraft:emerald",
+                        "G":  "minecraft:goat_horn"
+                    }
+}

@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:emerald_boots",
+    "amount":  1,
+    "category":  "equipment",
+    "shape":  [
+                  "E E",
+                  "E E"
+              ],
+    "ingredients":  {
+                        "E":  "minecraft:emerald"
+                    }
+}

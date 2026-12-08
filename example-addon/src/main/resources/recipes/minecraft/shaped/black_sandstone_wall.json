@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:black_sandstone_wall",
+    "amount":  6,
+    "category":  "building",
+    "shape":  [
+                  "###",
+                  "###"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:black_sandstone"
+                    }
+}

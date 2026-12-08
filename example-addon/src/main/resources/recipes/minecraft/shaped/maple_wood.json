@@ -1,0 +1,12 @@
+{
+    "result":  "novashowcase:maple_wood",
+    "amount":  3,
+    "category":  "building",
+    "shape":  [
+                  "##",
+                  "##"
+              ],
+    "ingredients":  {
+                        "#":  "novashowcase:maple_log"
+                    }
+}
