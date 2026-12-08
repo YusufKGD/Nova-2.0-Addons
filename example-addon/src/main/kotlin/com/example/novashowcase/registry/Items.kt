@@ -30,6 +30,50 @@ import xyz.xenondevs.nova.world.item.behavior.Weapon
 import xyz.xenondevs.nova.world.item.tool.VanillaToolCategories
 import xyz.xenondevs.nova.world.item.tool.VanillaToolTiers
 import java.awt.Color
+import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation
+import net.kyori.adventure.key.Key
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.TextDecoration
+import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
+import org.bukkit.block.BlockType
+import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
+import xyz.xenondevs.nova.world.block.blockType
+import org.bukkit.Sound
+import org.bukkit.entity.FishHook
+import org.bukkit.entity.Player
+import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.ItemStack
+import xyz.xenondevs.nova.registry.entries.JukeboxSongEntries
+import xyz.xenondevs.nova.registry.entries.MobEffectEntries
+import xyz.xenondevs.nova.resources.builder.layout.item.ConditionItemModelProperty
+import xyz.xenondevs.nova.resources.builder.layout.item.ItemModelCreationScope
+import xyz.xenondevs.nova.resources.builder.layout.item.ItemModelSelectorScope
+import xyz.xenondevs.nova.world.item.behavior.Brush
+import xyz.xenondevs.nova.world.item.behavior.BrushLogic
+import xyz.xenondevs.nova.world.item.behavior.Cooldown
+import xyz.xenondevs.nova.world.item.behavior.Bundle
+import xyz.xenondevs.nova.world.item.behavior.Consumable.ConsumeEffect.ApplyStatusEffects
+import xyz.xenondevs.nova.world.item.behavior.Consumable.ConsumeEffect.ApplyStatusEffects.Effect
+import xyz.xenondevs.nova.world.item.behavior.Consumable.ConsumeEffect.ClearAllStatusEffects
+import xyz.xenondevs.nova.world.item.behavior.Consumable.ConsumeEffect.PlaySound
+import xyz.xenondevs.nova.world.item.behavior.Consumable.ConsumeEffect.TeleportRandomly
+import xyz.xenondevs.nova.world.item.behavior.DeathProtection
+import xyz.xenondevs.nova.world.item.behavior.ElytraBooster
+import xyz.xenondevs.nova.world.item.behavior.Fertilizing
+import xyz.xenondevs.nova.world.item.behavior.FishingRod
+import xyz.xenondevs.nova.world.item.behavior.FishingRodLogic
+import xyz.xenondevs.nova.world.item.behavior.Igniting
+import xyz.xenondevs.nova.world.item.behavior.Instrument
+import xyz.xenondevs.nova.world.item.behavior.InstrumentLogic
+import xyz.xenondevs.nova.world.item.behavior.JukeboxPlayable
+import xyz.xenondevs.nova.world.item.behavior.Mace
+import xyz.xenondevs.nova.world.item.behavior.Shearing
+import xyz.xenondevs.nova.world.item.behavior.Spear
+import xyz.xenondevs.nova.world.item.behavior.Spyglass
+import kotlin.random.Random
 
 @Init(stage = InitStage.PRE_PACK)
 object Items {
@@ -265,11 +309,11 @@ object Items {
     val THROWING_PEBBLE = NovaShowcase.item("throwing_pebble") {
         maxStackSize(16)
         behaviors(
+            Cooldown(cooldown = 8),
             ThrowableProjectile(
                 projectileType = ProjectileType.SNOWBALL,
                 baseSpeed = 1.65,
-                consume = true,
-                cooldownTicks = 8
+                consume = true
             ) {
                 display = ProjectileDisplay(
                     scale = Vector3f(0.6f, 0.6f, 0.6f)
@@ -424,6 +468,342 @@ object Items {
     val COZY_SOFA = NovaShowcase.item(Blocks.COZY_SOFA) {
         modelDefinition {
             model = buildModel { getModel("novashowcase:block/sofa") }
+        }
+    }
+
+
+    // --- Vanilla Item Behavior Showcase Items ---
+
+    private fun loreLine(text: String, color: NamedTextColor = NamedTextColor.GRAY): Component =
+        Component.text(text, color).decoration(TextDecoration.ITALIC, false)
+
+    private fun ItemModelCreationScope<ItemModelSelectorScope>.tintedVanillaModel(
+        texture: String,
+        color: Int,
+        parent: String = "item/generated"
+    ) = model {
+        model = {
+            ModelBuilder(
+                Model(
+                    parent = ResourcePath(ResourceType.Model, "minecraft", parent),
+                    textures = mapOf("layer0" to Model.Texture(texture))
+                )
+            )
+        }
+        tintSource[0] = TintSource.Constant(Color(color))
+    }
+
+    val ETERNAL_TOTEM = NovaShowcase.item("eternal_totem") {
+        maxStackSize(1)
+        lore(
+            loreLine("Reusable Totem of Undying", NamedTextColor.AQUA),
+            loreLine("10 uses | 10s cooldown | Buffed regen & speed")
+        )
+        behaviors(
+            Damageable(maxDurability = 10, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Cooldown(cooldown = 200),
+            DeathProtection(
+                deathEffects = listOf(
+                    ClearAllStatusEffects,
+                    ApplyStatusEffects(
+                        listOf(
+                            Effect(MobEffectEntries.REGENERATION, duration = 600, amplifier = 2),
+                            Effect(MobEffectEntries.ABSORPTION, duration = 200, amplifier = 2),
+                            Effect(MobEffectEntries.SPEED, duration = 200, amplifier = 1),
+                            Effect(MobEffectEntries.FIRE_RESISTANCE, duration = 800, amplifier = 0)
+                        )
+                    )
+                ),
+                consume = false,
+                durabilityDamage = 1
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/totem_of_undying", 0x40E0D0)
+        }
+    }
+
+    val SWIFT_FISHING_ROD = NovaShowcase.item("swift_fishing_rod") {
+        maxStackSize(1)
+        lore(
+            loreLine("Inherent Luck +3 & Fast Bite (-3s)", NamedTextColor.GOLD),
+            loreLine("Custom cast boost & sparkle trail")
+        )
+        behaviors(
+            Damageable(maxDurability = 256, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Enchantable(enchantmentValue = 15, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            FishingRod(
+                luckBonus = 3,
+                lureSpeedBonus = 60,
+                logic = object : FishingRodLogic {
+                    override fun onCast(player: Player, rod: ItemStack, hand: EquipmentSlot, hook: FishHook) {
+                        hook.velocity = hook.velocity.multiply(1.35)
+                        hook.world.spawnParticle(
+                            Particle.SPLASH,
+                            hook.location,
+                            10, 0.2, 0.2, 0.2, 0.1
+                        )
+                    }
+
+                    override fun onReel(player: Player, rod: ItemStack, hand: EquipmentSlot, hook: FishHook, damage: Int): Int {
+                        if (damage > 0) {
+                            player.world.spawnParticle(
+                                Particle.HAPPY_VILLAGER,
+                                player.location.add(0.0, 1.2, 0.0),
+                                8, 0.35, 0.35, 0.35, 0.05
+                            )
+                        }
+                        return damage
+                    }
+                }
+            )
+        )
+        modelDefinition {
+            model = condition(ConditionItemModelProperty.FishingRodCast) {
+                onTrue = tintedVanillaModel("minecraft:item/fishing_rod_cast", 0xFFD166, "item/handheld_rod")
+                onFalse = tintedVanillaModel("minecraft:item/fishing_rod", 0xFFD166, "item/handheld_rod")
+            }
+        }
+    }
+
+    val ARCHAEOLOGIST_BRUSH = NovaShowcase.item("archaeologist_brush") {
+        maxStackSize(1)
+        lore(
+            loreLine("2.5x faster brushing speed", NamedTextColor.YELLOW),
+            loreLine("Brush sand/gravel for bonus pebbles & topaz")
+        )
+        behaviors(
+            Damageable(maxDurability = 128, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Enchantable(enchantmentValue = 12, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            Brush(
+                useDuration = 200,
+                brushInterval = 4,
+                durabilityDamage = 1,
+                logic = object : BrushLogic {
+                    override fun brushBlock(player: Player, brush: ItemStack, block: Block, face: BlockFace): Boolean {
+                        val dropLoc = block.location.add(0.5 + face.modX * 0.6, 0.5 + face.modY * 0.6, 0.5 + face.modZ * 0.6)
+                        player.world.spawnParticle(Particle.WAX_ON, dropLoc, 4, 0.15, 0.15, 0.15, 0.02)
+                        if (block.blockType in setOf(BlockType.SAND, BlockType.RED_SAND, BlockType.GRAVEL, Blocks.BLACK_SAND.get()) && Random.nextFloat() < 0.25f) {
+                            val reward = if (Random.nextFloat() < 0.2f) TOPAZ.get().createItemStack() else THROWING_PEBBLE.get().createItemStack()
+                            player.world.dropItemNaturally(dropLoc, reward)
+                            player.playSound(dropLoc, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.5f)
+                            return true
+                        }
+                        return false
+                    }
+                }
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/brush", 0xFFB703, "item/handheld")
+        }
+    }
+
+    val ADVENTURER_SATCHEL = NovaShowcase.item("adventurer_satchel") {
+        maxStackSize(1)
+        lore(
+            loreLine("Large Bundle pouch (4 stacks / 256 capacity)", NamedTextColor.DARK_AQUA),
+            loreLine("Scaled durability fullness bar & item preview")
+        )
+        behaviors(Bundle(capacity = 256, useDurabilityBar = true))
+        modelDefinition {
+            model = bundleModel(
+                closed = tintedVanillaModel("minecraft:item/bundle", 0x2A9D8F),
+                openBack = tintedVanillaModel("minecraft:item/bundle_open_back", 0x2A9D8F),
+                openFront = tintedVanillaModel("minecraft:item/bundle_open_front", 0x2A9D8F)
+            )
+        }
+    }
+
+    val SKY_THRUSTER = NovaShowcase.item("sky_thruster") {
+        maxStackSize(1)
+        lore(
+            loreLine("Reusable Elytra Booster (Flight 3)", NamedTextColor.AQUA),
+            loreLine("3s cooldown | 1 durability per boost")
+        )
+        behaviors(
+            Damageable(maxDurability = 128, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Cooldown(cooldown = 60),
+            ElytraBooster(
+                flightDuration = 3,
+                consume = false,
+                durabilityDamage = 1,
+                breakLeads = true
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/firework_rocket", 0x38BDF8)
+        }
+    }
+
+    val GROWTH_WAND = NovaShowcase.item("growth_wand") {
+        maxStackSize(1)
+        lore(
+            loreLine("Reusable 3x3 Bone Meal Wand (2x passes)", NamedTextColor.GREEN),
+            loreLine("1 durability per fertilize")
+        )
+        behaviors(
+            Damageable(maxDurability = 128, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Fertilizing(consume = false, durabilityDamage = 1, radius = 1, passes = 2)
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/bone_meal", 0x22C55E)
+        }
+    }
+
+    val EMBER_STRIKER = NovaShowcase.item("ember_striker") {
+        maxStackSize(1)
+        lore(loreLine("Lights fires, campfires, candles, TNT & creepers", NamedTextColor.GOLD))
+        behaviors(
+            Damageable(maxDurability = 128, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Enchantable(enchantmentValue = 10, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            Igniting
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/flint_and_steel", 0xFF6B35)
+        }
+    }
+
+    val STORM_HORN = NovaShowcase.item("storm_horn") {
+        maxStackSize(1)
+        lore(
+            loreLine("4s cooldown | 1 durability per blow", NamedTextColor.AQUA)
+        )
+        behaviors(
+            Damageable(maxDurability = 64, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Instrument(
+                sound = Key.key("minecraft", "item.goat_horn.sound.2"),
+                useDuration = 80,
+                range = 256.0f,
+                durabilityDamage = 1,
+                description = Component.text("Call of the Storm", NamedTextColor.AQUA),
+                logic = object : InstrumentLogic {
+                    override fun onPlay(player: Player, instrument: ItemStack, hand: EquipmentSlot) {
+                        player.world.spawnParticle(Particle.ELECTRIC_SPARK, player.location.add(0.0, 1.5, 0.0), 20, 0.5, 0.5, 0.5, 0.1)
+                        player.addPotionEffect(PotionEffect(PotionEffectType.SPEED, 100, 0))
+                    }
+                }
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/goat_horn", 0x60A5FA)
+        }
+    }
+
+    val GOLDEN_DISC = NovaShowcase.item("golden_disc") {
+        maxStackSize(1)
+        lore(loreLine("Custom Jukebox Music Disc (Pigstep)", NamedTextColor.GOLD))
+        behaviors(
+            JukeboxPlayable(song = JukeboxSongEntries.PIGSTEP)
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/music_disc_pigstep", 0xFACC15)
+        }
+    }
+
+    val TITAN_MACE = NovaShowcase.item("titan_mace") {
+        maxStackSize(1)
+        lore(
+            loreLine("Heavy Mace | +6 dmg/block | 5-block AoE knockback", NamedTextColor.LIGHT_PURPLE),
+            loreLine("Heavy smash triggers at 4+ blocks fallen")
+        )
+        behaviors(
+            Weapon(attackDamage = 7.0, attackSpeed = 0.6),
+            Damageable(maxDurability = 600, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Enchantable(enchantmentValue = 15, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            Mace(
+                smashFallThreshold = 1.5,
+                heavySmashThreshold = 4.0,
+                firstStageDamagePerBlock = 6.0,
+                knockbackRadius = 5.0,
+                knockbackPower = 1.0
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/mace", 0xC084FC, "item/handheld_mace")
+        }
+    }
+
+    val TOPAZ_SHEARS = NovaShowcase.item("topaz_shears") {
+        maxStackSize(1)
+        lore(loreLine("Durable shears for mobs, pumpkins, hives & vines", NamedTextColor.GOLD))
+        behaviors(
+            Damageable(maxDurability = 500, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Enchantable(enchantmentValue = 14, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            Shearing
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/shears", 0xF59E0B)
+        }
+    }
+
+    val TOPAZ_SPEAR = NovaShowcase.item("topaz_spear") {
+        maxStackSize(1)
+        lore(
+            loreLine("Extended 5.5-block reach | 1.5x charge damage", NamedTextColor.GOLD),
+            loreLine("Fast 12-tick stab & kinetic jousting")
+        )
+        behaviors(
+            Weapon(attackDamage = 7.0, attackSpeed = 1.1),
+            Damageable(maxDurability = 600, repairIngredient = registryEntrySetOf(TOPAZ)),
+            Enchantable(enchantmentValue = 15, supportedEnchantments = EnchantmentTags.IN_ENCHANTING_TABLE),
+            Spear(
+                damageMultiplier = 1.5f,
+                maxReach = 5.5f,
+                maxCreativeReach = 7.5f,
+                swingDuration = 12
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/diamond_spear", 0xF59E0B, "item/handheld")
+        }
+    }
+
+    val EAGLE_SPYGLASS = NovaShowcase.item("eagle_spyglass") {
+        maxStackSize(1)
+        lore(
+            loreLine("15x Ultra-Zoom Spyglass", NamedTextColor.GREEN),
+            loreLine("Custom emerald rangefinder scope overlay")
+        )
+        behaviors(
+            Spyglass(
+                useDuration = 1200,
+                zoom = 15.0f,
+                overlay = Key.key("novashowcase", "misc/eagle_scope")
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/spyglass", 0x34D399)
+        }
+    }
+
+    val WARP_SMOOTHIE = NovaShowcase.item("warp_smoothie") {
+        maxStackSize(16)
+        lore(
+            loreLine("Fast drink | Speed II + Jump II + Random Teleport", NamedTextColor.LIGHT_PURPLE)
+        )
+        behaviors(
+            Consumable(
+                nutrition = 6,
+                saturation = 6.0f,
+                canAlwaysEat = true,
+                consumeTime = 20,
+                animation = ItemUseAnimation.DRINK,
+                sound = Key.key("minecraft", "entity.generic.drink"),
+                consumeEffects = listOf(
+                    ApplyStatusEffects(
+                        listOf(
+                            Effect(MobEffectEntries.SPEED, duration = 300, amplifier = 1),
+                            Effect(MobEffectEntries.JUMP_BOOST, duration = 300, amplifier = 1)
+                        )
+                    ),
+                    TeleportRandomly(diameter = 12f),
+                    PlaySound(Key.key("minecraft", "entity.enderman.teleport"))
+                )
+            )
+        )
+        modelDefinition {
+            model = tintedVanillaModel("minecraft:item/honey_bottle", 0xE879F9)
         }
     }
 
