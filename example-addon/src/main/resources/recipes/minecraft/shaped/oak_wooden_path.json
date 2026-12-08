@@ -1,1 +1,12 @@
-{"type":"minecraft:crafting_shaped","pattern":["PP","PP"],"key":{"P":"minecraft:oak_slab"},"result":{"id":"novashowcase:oak_wooden_path","count":8}}
+{
+  "result": "novashowcase:oak_wooden_path",
+  "amount": 8,
+  "category": "building",
+  "shape": [
+    "PP",
+    "PP"
+  ],
+  "ingredients": {
+    "P": "minecraft:oak_slab"
+  }
+}
